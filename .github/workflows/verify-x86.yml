@@ -147,7 +147,7 @@ jobs:
           PGPASSWORD: omega_muc_test
         run: |
           set -euo pipefail
-          (cd /tmp/muc/mload && go build -o /tmp/mload .)
+          (cd /tmp/muc/bench/mload && go build -o /tmp/mload .)
           # Add 4 loopback source IPs and raise socket/file limits for 50k concurrent connections
           for i in 2 3 4 5; do
             sudo ip addr add "127.0.0.${i}/8" dev lo 2>/dev/null || true
