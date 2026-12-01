@@ -12,10 +12,11 @@ All challenge tests ran against the official `arjaythedev/million-users-challeng
 
 > **Honest Scope Boundary (`SAME_HOST_SPARK_BENCH`, `THREE_ZONE_ISOLATED_SPARK_BENCH`, `THREE_BOX_PHYSICAL_LAN_BENCH`, `LIVE_X86_64_CI_MLOAD_BENCH` vs `NOT_RUN`):**
 > - **`SAME_HOST_SPARK_BENCH`:** Multi-core ceiling sweeps (`1c` `750k`, `2c` `1.30M`, `4c` `1.80M`) ran on DGX Spark (`20×` ARM64 Grace cores, `121 GiB` RAM) over multi-IP loopback (`127.0.0.1..32`) with strict 1-to-1 worker pinning (`CPU 0..(WORKERS-1)`).
-> - **`THREE_ZONE_ISOLATED_SPARK_BENCH`:** `scripts/bench_3zone.sh` eliminates loopback and CPU sharing completely on Spark using 3 isolated Linux network namespaces (`om_app` `CPU 0,1`, `om_db` `CPU 4-11`, `om_lg` `CPU 12-19`) over an MTU-1500 L2 Ethernet bridge (`om_br0` + `veth`), clearing **1,000,000 concurrent users for a full 5-minute hold (`15,120,958` requests, `0` errors, `p50 = 0.37 ms`, `p95 = 4.98 ms`, `72.82 MiB`, `lo_delta = 0 B / 0 B`, `40.75 GB` over MTU-1500 `veth_app`)**.
+> - **`THREE_ZONE_ISOLATED_SPARK_BENCH`:** `scripts/bench_3zone.sh` eliminates loopback and CPU sharing completely on Spark using 3 isolated Linux network namespaces (`om_app`, `om_db`, `om_lg`) over an MTU-1500 L2 Ethernet bridge (`om_br0` + `veth`), clearing **1,000,000 concurrent users for a full 5-minute hold on 2 cores (`15,120,958` requests, `0` errors, `p50 = 0.37 ms`, `p95 = 4.98 ms`, `72.82 MiB`, `lo_delta = 0 B / 0 B`, `40.75 GB` over MTU-1500 `veth_app`)** and **1,400,000 concurrent users PASS on 6 cores (`6,506,946` requests, `0` errors, `48,185 req/s`, `p95 = 294.24 ms`, `p99 = 887.91 ms`, `176.11 MiB`, `lo_delta = 0 B / 0 B`)**, pushed all the way to verified failure cliffs at `2c/1.25M`, `4c/1.3M–1.6M`, and `6c/1.5M–2.0M`.
 > - **`THREE_BOX_PHYSICAL_LAN_BENCH`:** Verified across **3 physically separate computers** over real Gigabit Ethernet (Apple Silicon MacBook -> Raspberry Pi 5 `WORKERS=2` `CPU 0,1` -> DGX Spark isolated PG 18.7): **`42/42 PASS`**, **`5,000` users `PASS` (`0` errors, `p95 = 11.1 ms`, `38.9 MiB` Pi 5 `VmHWM`)**, and pure-`OM-2` `bench_wire` **`34,302 req/s` (`OMFD01`+gzip, `+9.5%` RPS / `-11.9%` wire bytes vs JSON+gzip `31,314 req/s`, `0` errors)**.
 > - **`LIVE_X86_64_CI_MLOAD_BENCH`:** Live GitHub Actions `x86_64` (`Linux 7.0.0-1020-azure x86_64`, `kernel.io_uring_disabled = 0`, PostgreSQL 18): self-hosted `omc-epoll` fixpoint, `42/42 PASS` (`WORKERS=1` & `2`), pure-`OM-2` Fixed-Huffman LZ77 RFC 1952 `gzip` (**`2.03×` JSON**, **`1.62×` `OMFD01`**), **`25,000` users PASS (`0` fails, `p95 = 4.04 ms`)**, and **`50,000` users PASS (`0` fails, `p95 = 12.43 ms`)**.
-> - **`GCP_OMNET_5CONTINENT_X86_BENCH`:** Verified across **7 physical Google Cloud `x86_64` regions spanning 5 continents** over private GCP VPC (`northamerica-northeast1-a` Montreal `omega-million` `x86_64` `io_uring` `39.4 MiB` -> `us-west1-b` Oregon isolated PG 18.7, driven simultaneously from Iowa, Netherlands, Tokyo, Sydney, and São Paulo): **`42/42 PASS`**, live `x86_64` pure-`OM-2` LZ77 `gzip` **`2.22×` JSON**, synchronized **`2,500` simultaneous users across 5 continents PASS (`8,720` reqs, `0` fails, `p95 = 315.5 ms`, `p99 = 325.0 ms`)**, `OMFD01`+gzip **`-14.9%` to `-16.0%` wire bytes** across trans-Atlantic/trans-Pacific/South American fiber, and **12-node 5-continent bit-exact `OMSC01` verification** (`12/12` PASS).
+> - **`GCP_OMNET_5CONTINENT_X86_BENCH` & `GCP_OMNET_5CONTINENT_MAX_STRESS`:** Verified across **7 physical Google Cloud `x86_64` `e2-micro` regions spanning 5 continents** over private GCP VPC (`northamerica-northeast1-a` Montreal `omega-million` `x86_64` `io_uring` -> `us-west1-b` Oregon isolated PG 18.7, driven simultaneously from Iowa, Netherlands, Tokyo, Sydney, and São Paulo): **`42/42 PASS`**, live `x86_64` pure-`OM-2` LZ77 `gzip` **`2.22×` JSON**, synchronized **`10,000` simultaneous global users PASS (`29,430` reqs, `0` fails, `p50 = 203.6 ms`, `p95 = 306.2 ms`, `p99 = 318.6 ms`)**, pushed to its exact SLO cliff at **`20,000` global users (`60,294` reqs, `0` fails, `p95 = 2,110.2 ms`, `59.02 MiB` peak Montreal `VmHWM`, `0` crashes)**, simultaneous `320`/`640`-stream `bench_wire` storms (`2,844 req/s` peak, `OMFD01` `-7.4%` to `-16.0%` wire bytes), and **12-node 5-continent bit-exact `OMSC01` verification** (`12/12` PASS).
+> - **`OMEGA_CHAOS_STRESS_GAUNTLET`:** `5/5 PASS` hostile fault-injection suite (`scripts/chaos_stress.sh`) on Spark: `72` live PG assassinations auto-healed, `2,000` `23503` FK poison writes + exact `+500` durable posts, `5,000` adversarial/JWT/oversized + `100` Slowloris (`0` unexpected 2xx/5xx), `50,000` rapid TCP RST churn (`36 -> 36` zero FD leak), and `3,200` 64 KiB Large-TX `gzpack` boundary payloads (`40.40 MiB` peak `VmHWM`, `0` crashes).
 > - **`NOT_RUN` boundary:** Only the closed third-party Synteq 16-core x86-64 datacenter judging event itself remains honestly **`NOT_RUN`**.
 
 ### 1. Correctness & Compiler Gates (`VERIFIED`)
@@ -101,6 +102,42 @@ Head-to-head on **1 CPU core** (`Cpus_allowed_list: 0`, hardened `omega-million-
 | **Pure-Omega `OMFD01` + silicon `gzpack`** (`/om/*`) | **48,358** | **483,586** | **0** | **366 B** | **5.00 ms** | **7.70 ms** | **9.25 ms** | 99.88% | **20.74 MiB** | **`1.100×`** (**`+10.0%` RPS, `-14.3%` wire bytes, `-11.5%` p99**) |
 
 Notice also that **`OMFD01` + silicon `gzpack` (`48,358 req/s`) beats uncompressed `OMFD01` (`45,245 req/s`) by `+6.9%`** even over local loopback, because silicon `gzpack` (`1.27 GB/s`) is fast enough that shrinking kernel TCP copy volume by `5.6×` is a net CPU win.
+
+---
+
+### 5. Max-Stress & Failure-Cliff Envelopes (Push-to-Failure Receipts)
+
+To establish exact breaking boundaries rather than stopping at passing runs, we pushed `omega-million` to failure across three orthogonal stress tracks:
+
+#### A. 5-Continent GCP OMNET Max Stress (`GCP_OMNET_5CONTINENT_MAX_STRESS`, `receipts/gcp_omnet_5continent_max_stress.md`)
+
+| Tier (7 GCP `e2-micro` Regions / 5 Continents) | Reqs | Fails | Err % | RPS | p50 | p95 | p99 | Peak Montreal `VmHWM` | Verdict / Failure Mechanism | Receipt |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| **10,000 Global Users** (`2k`/cont × 5) | `29,430` | **`0`** | **`0.000%`** | `392.4` | `203.6 ms` | **`306.2 ms`** | `318.6 ms` | `59.02 MiB` | **PASS** (all 5 continents individually `PASS`) | `receipts/gcp_omnet_5cont_10k.json` |
+| **20,000 Global Users** (`4k`/cont × 5) | `60,294` | **`0`** | **`0.000%`** | `669.9` | `211.9 ms` | `2,110.2 ms` | `4,916.4 ms` | `59.02 MiB` | **FAIL (`p95 > 500 ms` SLO)** — `0` errors, `0` drops; `e2-micro` burst + `70 ms` cross-continent DB RTT queueing | `receipts/gcp_omnet_5cont_20k.json` |
+| **320 / 640-Stream Simultaneous `bench_wire`** | `25.8k–42.7k` | — | — | **`2,844` peak** | `96–499 ms` | `105–500 ms` | `109–500 ms` | `59.02 MiB` | `OMFD01`+gzip saves **`-7.4%`** avg bytes (`667–680 B` vs `721–734 B`); `640` streams hit `e2-micro` vCPU quota | `receipts/gcp_omnet_5continent_max_stress.md` |
+
+#### B. Hostile Chaos & Fault-Injection Gauntlet (`OMEGA_CHAOS_STRESS_GAUNTLET`, `receipts/chaos_stress_report.md`)
+
+| # | Hostile Attack (`scripts/chaos_stress.sh`, `WORKERS=2`, Spark PG 18.7) | Outcome | Verdict |
+|---|---|---|---|
+| 1 | **Live PG Backend Assassination** (`3×` full `pg_terminate_backend` of all 24 connections under 64-conn load) | `killed_total=72`, auto-healed `24` lanes, `/health=200`, `/feed=200` | **PASS** |
+| 2 | **Group-Commit Poison Batch** (`2,000` FK `23503` + `2,000` likes + `500` creates interleaved) | `bad404=2000 ok_like=2000 ok_create=500 other=0`, PG `posts` delta = `+500` | **PASS** |
+| 3 | **Malformed Protocol / JWT / Oversized / Slowloris Flood** (`5,000` + `100` Slowloris) | `rejected_4xx=4285 closed=715 unexpected_2xx_5xx=0`, `/health=200` throughout | **PASS** |
+| 4 | **50,000 Rapid TCP Connect/RST Churn Storm** | `rst_churn_connects=50000`, worker FDs `36 -> 36` (**zero FD leak**) | **PASS** |
+| 5 | **64 KiB Large-TX Async Pool & `gzpack` Boundary Hammer** (64 concurrent clients) | `1,600` JSON+gz + `1,600` `OMFD01`+gz 100% verified, peak `VmHWM = 40.40 MiB` | **PASS** |
+
+#### C. 3-Zone Zero-Loopback Spark Failure Envelope (`THREE_ZONE_ISOLATED_SPARK_BENCH`, `lo_delta = (0B, 0B)` on all runs)
+
+| Cores & CPU Isolation (`om_app` / `om_db` / `om_lg`) | Users | Reqs | Fails (`err %`) | RPS | p50 | p95 | p99 | `VmHWM` (`B/u`) | Verdict / Failure Mechanism | Receipt |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| **2c** (`[0,1]` / `[4-11]` / `[12-19]`, 5m hold) | **1,000,000** | `15,120,958` | **`0` (`0.000%`)** | `38,772` | `0.37 ms` | **`4.98 ms`** | — | `72.82 MiB` (`76.4`) | **PASS** (`40.75 GB` over MTU-1500 `veth_app`) | `receipts/bench_3zone_2c_1m_5m.json` |
+| **2c** (`[0,1]` / `[4-11]` / `[12-19]`) | 1,250,000 | `4,101,778` | `2,372,379` (`57.84%`) | `34,178` | `1,799.7 ms` | `15,906 ms` | `59,746 ms` | `35.49 MiB` | **FAIL** — 1 worker hit per-worker connection-slot limit | `receipts/3zone_2c_1250000.json` |
+| **4c** (`[0-3]` / `[4-11]` / `[12-19]`) | 1,300,000 | `5,608,311` | `2,771` (`0.049%`) | `46,735` | `5.95 ms` | `578.8 ms` | `1,335 ms` | `152.35 MiB` (`122.9`) | **FAIL** — `0` write fails; `p95 > 500 ms` + PG read-lane `500` | `receipts/3zone_4c_1300000.json` |
+| **4c** (`[0-3]` / `[4-11]` / `[12-19]`) | 1,600,000 | `7,398,506` | `23,613` (`0.319%`) | `54,801` | `18.32 ms` | `933.2 ms` | `1,818 ms` | `141.46 MiB` (`92.7`) | **FAIL** — `1.6M/1.6M` dials, `0` write fails (`470.5k`), PG read-lane `500` | `receipts/3zone_4c_1600000.json` |
+| **6c** (`[0-5]` / `[6-13]` / `[14-19]`) | **1,400,000** | `6,506,946` | **`0` (`0.000%`)** | **`48,185`** | **`4.46 ms`** | **`294.2 ms`** | **`887.9 ms`** | **`176.11 MiB` (`131.9`)** | **PASS (Zero-Loopback Ceiling, `19.09 GB` `veth_app`)** | `receipts/3zone_6c_1400000.json` |
+| **6c** (`[0-5]` / `[6-13]` / `[14-19]`) | 1,500,000 | `6,955,519` | **`0` (`0.000%`)** | `51,170` | `3.51 ms` | `373.6 ms` | `1,051.6 ms` | `177.21 MiB` (`123.9`) | **FAIL (`p99 > 1,000 ms` SLO by `51.6 ms`)** — `0` errors | `receipts/3zone_6c_1500000.json` |
+| **6c** (`[0-5]` / `[6-13]` / `[14-19]`) | 2,000,000 | `9,651,054` | `136,157` (`1.411%`) | **`64,326`** | `59.29 ms` | `1,712.3 ms` | `2,549 ms` | `205.95 MiB` (`108.0`) | **FAIL** — `2.0M/2.0M` dials, `0` write fails (`626.5k`), PG read-lane `500` (`27.90 GB` `veth_app`) | `receipts/3zone_6c_2000000.json` |
 
 ---
 

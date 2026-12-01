@@ -10,6 +10,9 @@
 set -euo pipefail
 
 WORKERS="${WORKERS:-2}"
+DB_CPUS="${DB_CPUS:-4-11}"
+LG_CPUS_SET="${LG_CPUS:-12-19}"
+FAIL_OK="${FAIL_OK:-0}"
 USERS="${USERS:-1000000}"
 RAMP="${RAMP:-90s}"
 HOLD="${HOLD:-5m}"
@@ -68,9 +71,9 @@ for pair in "om_app veth_app vbr_app" "om_db veth_db vbr_db" "om_lg veth_lg vbr_
     net.ipv4.tcp_max_tw_buckets=2097152 >/dev/null 2>&1 || true
 done
 
-# Assign 32 server IPs to om_app (10.77.1.2..33/24)
+# Assign 64 server IPs to om_app (10.77.1.2..65/24)
 IPS=""
-for i in $(seq 2 33); do
+for i in $(seq 2 65); do
   sudo -n ip -n om_app addr add "10.77.1.${i}/24" dev veth_app
   IPS="${IPS:+${IPS},}10.77.1.${i}"
 done
@@ -98,7 +101,7 @@ local all all trust
 host all all 10.77.1.0/24 trust
 EOF
 
-sudo -n ip netns exec om_db sudo -u drakestapleton taskset -c 4-11 \
+sudo -n ip netns exec om_db sudo -u drakestapleton taskset -c "$DB_CPUS" \
   "$PG_BIN/pg_ctl" -D "$PG_DATA" -l /tmp/pg18_3zone.log start
 PG_PID="$(head -n 1 "$PG_DATA/postmaster.pid")"
 createdb -h /tmp -p "$PG_PORT" -U drakestapleton feed_3zone
@@ -111,7 +114,7 @@ PG_CPUS="$(awk '/^Cpus_allowed_list:/{print $2}' "/proc/$PG_PID/status")"
 echo "=== [3ZONE] PG pid=$PG_PID Cpus_allowed_list=$PG_CPUS synchronous_commit=$PG_SYNC enable_memoize=$PG_MEMO ==="
 
 echo "=== [3ZONE] Starting omega-million in om_app (WORKERS=$WORKERS, CPU 0..$((WORKERS-1))) ==="
-sudo -n ip netns exec om_app prlimit --nofile=2500000:2500000 -- env \
+sudo -n ip netns exec om_app prlimit --nofile=3000000:3000000 -- env \
   DATABASE_URL="postgres://drakestapleton:omega_muc_test@10.77.1.250:${PG_PORT}/feed_3zone" \
   JWT_SECRET=million-users-challenge HOST=0.0.0.0 PORT=18800 EXTRA_PORT=18801 WORKERS="$WORKERS" \
   "$BIN" >/tmp/bench_3zone_srv.log 2>&1 &
@@ -176,7 +179,7 @@ for i in $(seq 0 $((NLOAD - 1))); do
   F="/tmp/ml3z_part_${i}.json"
   FILES+=("$F")
   OFF=$((i * PER))
-  sudo -n ip netns exec om_lg prlimit --nofile=2500000:2500000 -- taskset -c 12-19 \
+  sudo -n ip netns exec om_lg prlimit --nofile=3000000:3000000 -- taskset -c "$LG_CPUS_SET" \
     "$MLOAD" \
     -target "$IPS" -ports "18800,18801" \
     -tokens "$TOKENS" \
@@ -235,7 +238,7 @@ fi
 python3 - "$OUT" "$SUMMARY" "$USERS" "$WORKERS" "$CLK" "$C0" "$C1" "$C2" "$T0" "$T1" "$T2" \
   "$APP_CPUS" "$PG_CPUS" "$LG_CPUS" "$VMHWM_KB" \
   "$((LO_RX1 - LO_RX0))" "$((LO_TX1 - LO_TX0))" "$((VETH_RX1 - VETH_RX0))" "$((VETH_TX1 - VETH_TX0))" \
-  "$PG_SYNC" "$PG_MEMO" <<'PY'
+  "$PG_SYNC" "$PG_MEMO" "$FAIL_OK" <<'PY'
 import json, sys
 out_f, sum_f = sys.argv[1], sys.argv[2]
 users, nw, clk = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
@@ -247,6 +250,7 @@ app_cpus, db_cpus, lg_cpus = sys.argv[12], sys.argv[13], sys.argv[14]
 vmhwm_kb = int(sys.argv[15])
 lo_rx, lo_tx, ve_rx, ve_tx = map(int, sys.argv[16:20])
 pg_sync, pg_memo = sys.argv[20], sys.argv[21]
+fail_ok = sys.argv[22] == "1"
 
 d = json.load(open(out_f))
 hold_s = max((t2 - t1) / 1e9, 1e-6)
@@ -270,5 +274,6 @@ open(sum_f, "w").write(txt)
 print(txt, end="")
 assert lo_rx == 0 and lo_tx == 0, f"expected zero loopback traffic in om_app, got rx={lo_rx} tx={lo_tx}"
 assert ve_rx > 0 and ve_tx > 0, "expected real veth_app traffic"
-assert d.get("pass") is True, f"3-zone benchmark failed: pass={d.get('pass')}"
+if not fail_ok:
+    assert d.get("pass") is True, f"3-zone benchmark failed: pass={d.get('pass')}"
 PY
