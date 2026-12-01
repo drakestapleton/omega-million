@@ -17,8 +17,8 @@ const UR_OP_CLOSE uint 19
 const UR_OP_SEND uint 26
 const UR_OP_RECV uint 27
 const UR_CQE_BYTES ulong 65536
-const CQ_RING_CAP ulong 16384
-const CQ_RING_MASK ulong 16383
+const CQ_RING_CAP ulong 65536
+const CQ_RING_MASK ulong 65535
 
 const UTAG_ACCEPT1 ulong 1
 const UTAG_ACCEPT2 ulong 2
@@ -42,6 +42,7 @@ const LANE_QCAP ulong 1024
 const LANE_QMASK ulong 1023
 const WB_CAP ulong 256
 const WB_MASK ulong 255
+const CB_POOL ulong 512
 
 note Shared io_uring descriptor, CQE reap buffer, timespec, and software CQE backlog
 global g_ur_ring uchar 128
@@ -49,11 +50,12 @@ global g_ur_cqe uchar 65536
 global g_ur_dum uchar 16
 global g_ur_ts uchar 16
 global g_ur_sqp ulong 1
-global g_cq_udata ulong 16384
-global g_cq_res int 16384
+global g_cq_udata ulong 65536
+global g_cq_res int 65536
 global g_cq_head ulong 1
 global g_cq_tail ulong 1
 global g_start_ns long 1
+global g_heal_tick ulong 1
 
 note Read lanes (8 lanes, ping-pong double TX buffer = 8 * 2 * 64 KiB = 1 MiB)
 global g_rl_fd int 8
@@ -116,16 +118,23 @@ global g_wl_bstep ulong 4
 global g_wl_rins1 uchar 256
 global g_wl_rid ulong 256
 global g_wl_rts ulong 256
+global g_wl_replay ulong 4
+global g_wl_in_rb ulong 4
 
-note Per-queued-create metadata (4096 x 512 body + 4096 x 64 author)
-global g_wl_qbody uchar 2097152
+note LIFO Create-Body Pool (512 x 2048B = 1 MiB virtual, ~16 KiB RSS!) + per-create metadata
+global g_cb_free ushort 512
+global g_cb_ftop ulong 1
+global g_cb_buf uchar 1048576
+global g_cb_user uchar 32768
+global g_cb_ulen uchar 512
+global g_wl_qcb ushort 4096
 global g_wl_qblen ushort 4096
-global g_wl_quser uchar 262144
-global g_wl_qulen uchar 4096
 
 note Minute-level UTC timestamp prefix cache ("YYYY-MM-DDTHH:MM:")
 global g_ts_cmin ulong 1
 global g_ts_pre uchar 20
+
+text t_q_rb "ROLLBACK"
 
 text t_e_nf "{\"error\":\"not found\"}"
 text t_e_badid "{\"error\":\"invalid post id\"}"
@@ -306,8 +315,10 @@ fn jo_txt_fast s view uchar * to void
   n = len s
   p = get g_jolen 0
   for i ulong n bound 256
-    put g_jout p get s i
-    p = add p 1
+    if lt p 65536
+      put g_jout p get s i
+      p = add p 1
+    end
   end
   put g_jolen 0 p
 end
@@ -315,8 +326,10 @@ end
 fn jo_u64_fast v ulong to void
   p = get g_jolen 0
   if lt v 10
-    put g_jout p uchar add 48 v
-    put g_jolen 0 add p 1
+    if lt p 65536
+      put g_jout p uchar add 48 v
+      put g_jolen 0 add p 1
+    end
     ret
   end
   tmp = new uchar 24 0
@@ -329,45 +342,58 @@ fn jo_u64_fast v ulong to void
   end
   while gt k 0 bound 24
     k = sub k 1
-    put g_jout p get tmp k
-    p = add p 1
+    if lt p 65536
+      put g_jout p get tmp k
+      p = add p 1
+    end
   end
   put g_jolen 0 p
 end
 
 fn jo_jstr_rl off ulong n ulong to void
   p = get g_jolen 0
-  put g_jout p uchar 34
-  p = add p 1
+  if lt p 65536
+    put g_jout p uchar 34
+    p = add p 1
+  end
   for i ulong n bound 8192
     c = get g_rl_rx add off i
     if and ge c 32 and ne c 34 ne c 92
-      put g_jout p c
-      p = add p 1
+      if lt p 65536
+        put g_jout p c
+        p = add p 1
+      end
     else
       put g_jolen 0 p
       jo_jch c
       p = get g_jolen 0
     end
   end
-  put g_jout p uchar 34
-  put g_jolen 0 add p 1
+  if lt p 65536
+    put g_jout p uchar 34
+    p = add p 1
+  end
+  put g_jolen 0 p
 end
 
 fn omf_u16 v ulong to void
   p = get g_jolen 0
-  put g_jout p uchar and v 255
-  put g_jout add p 1 uchar and shr v 8 255
-  put g_jolen 0 add p 2
+  if le add p 2 65536
+    put g_jout p uchar and v 255
+    put g_jout add p 1 uchar and shr v 8 255
+    put g_jolen 0 add p 2
+  end
 end
 
 fn omf_u32 v ulong to void
   p = get g_jolen 0
-  put g_jout p uchar and v 255
-  put g_jout add p 1 uchar and shr v 8 255
-  put g_jout add p 2 uchar and shr v 16 255
-  put g_jout add p 3 uchar and shr v 24 255
-  put g_jolen 0 add p 4
+  if le add p 4 65536
+    put g_jout p uchar and v 255
+    put g_jout add p 1 uchar and shr v 8 255
+    put g_jout add p 2 uchar and shr v 16 255
+    put g_jout add p 3 uchar and shr v 24 255
+    put g_jolen 0 add p 4
+  end
 end
 
 fn omf_u64 v ulong to void
@@ -395,9 +421,12 @@ end
 fn omf_raw_rl off ulong n ulong to void
   p = get g_jolen 0
   for i ulong n bound 8192
-    put g_jout add p i get g_rl_rx add off i
+    if lt p 65536
+      put g_jout p get g_rl_rx add off i
+      p = add p 1
+    end
   end
-  put g_jolen 0 add p n
+  put g_jolen 0 p
 end
 
 note ---- Binary PG TIMESTAMPTZ -> YYYY-MM-DDTHH:MM:SS.mmmZ ----
@@ -454,6 +483,9 @@ end
 
 fn jo_ts_tail ss ulong ms ulong to void
   p = get g_jolen 0
+  if gt add p 24 65536
+    ret
+  end
   for i ulong 17
     put g_jout add p i get g_ts_pre i
   end
@@ -627,18 +659,11 @@ fn wl_tx_write_item ln ulong qidx ulong to void
     wl_tx_be16 ln 2
     wl_tx_u64p ln uid
     bl = ulong get g_wl_qblen qidx
-    if eq bl 65535
-      pbl = get g_post_blen 0
-      wl_tx_be32 ln pbl
-      for i ulong pbl bound 4096
-        wl_tx_u8 ln get g_post_body i
-      end
-    else
-      wl_tx_be32 ln bl
-      bbase = mul qidx 512
-      for i ulong bl bound 512
-        wl_tx_u8 ln get g_wl_qbody add bbase i
-      end
+    cidx = ulong get g_wl_qcb qidx
+    wl_tx_be32 ln bl
+    bbase = mul cidx 2048
+    for i ulong bl bound 2048
+      wl_tx_u8 ln get g_cb_buf add bbase i
     end
     wl_tx_be16 ln 1
     wl_tx_be16 ln 1
@@ -686,12 +711,38 @@ fn wl_be64 off ulong to ulong
   ret or shl hi 32 lo
 end
 
-note ---- Init / Open / Close PG lanes ----
+note ---- Init / Open / Close PG lanes + LIFO Create-Body Pool ----
+fn cb_alloc to ulong
+  top = get g_cb_ftop 0
+  if eq top 0
+    ret 65535
+  end
+  top = sub top 1
+  put g_cb_ftop 0 top
+  ret ulong get g_cb_free top
+end
+
+fn cb_free cidx ulong to void
+  if ge cidx CB_POOL
+    ret
+  end
+  top = get g_cb_ftop 0
+  if lt top CB_POOL
+    put g_cb_free top ushort cidx
+    put g_cb_ftop 0 add top 1
+  end
+end
+
 fn pgu_init_lanes to void
   put g_ts_cmin 0 ulong 999999999999
   put g_ur_sqp 0 0
   put g_cq_head 0 0
   put g_cq_tail 0 0
+  put g_heal_tick 0 0
+  for i ulong CB_POOL bound 512
+    put g_cb_free i ushort sub sub CB_POOL 1 i
+  end
+  put g_cb_ftop 0 CB_POOL
   for i ulong 16
     put g_ur_ts i uchar 0
   end
@@ -713,6 +764,8 @@ fn pgu_init_lanes to void
     put g_wl_gen l uint 1
     put g_wl_tx_act l 0
     put g_wl_tx_if l 0
+    put g_wl_replay l 0
+    put g_wl_in_rb l 0
   end
 end
 
@@ -768,6 +821,8 @@ fn pgu_open_wlane ln ulong to bool
   put g_wl_bhead ln 0
   put g_wl_btail ln 0
   put g_wl_bstep ln 0
+  put g_wl_replay ln 0
+  put g_wl_in_rb ln 0
   put g_wl_qerr ln 0
   put g_wl_q23503 ln 0
   put g_wl_qins1 ln 0
@@ -782,6 +837,38 @@ fn pgu_open_all to void
   end
   for l ulong N_WLANES
     ok = pgu_open_wlane l
+  end
+end
+
+fn pgu_heal_lanes to void
+  tk = add get g_heal_tick 0 1
+  put g_heal_tick 0 tk
+  if lt tk 5
+    ret
+  end
+  put g_heal_tick 0 0
+  healed = ulong 0
+  for l ulong N_RLANES
+    if eq get g_rl_ready l 0
+      if not pgu_open_rlane l
+        ret
+      end
+      healed = add healed 1
+      if ge healed 4
+        ret
+      end
+    end
+  end
+  for l ulong N_WLANES
+    if eq get g_wl_ready l 0
+      if not pgu_open_wlane l
+        ret
+      end
+      healed = add healed 1
+      if ge healed 4
+        ret
+      end
+    end
   end
 end
 
@@ -818,23 +905,39 @@ fn pgu_close_wlane ln ulong to void
   put g_wl_bhead ln 0
   put g_wl_btail ln 0
   put g_wl_bstep ln 0
+  put g_wl_replay ln 0
+  put g_wl_in_rb ln 0
 end
 
-note ---- Backpressure + least-loaded lane selection ----
+note ---- Backpressure (read + write lanes) + least-loaded lane selection ----
 fn pgu_read_has_room to bool
-  any_up = ulong 0
+  r_up = ulong 0
+  r_ok = ulong 0
   for l ulong N_RLANES
     if eq get g_rl_ready l 1
-      any_up = 1
+      r_up = 1
       if lt sub get g_rl_qtail l get g_rl_qhead l 920
-        ret true
+        r_ok = 1
       end
     end
   end
-  if eq any_up 0
-    ret true
+  if and eq r_up 1 eq r_ok 0
+    ret false
   end
-  ret false
+  w_up = ulong 0
+  w_ok = ulong 0
+  for l ulong N_WLANES
+    if eq get g_wl_ready l 1
+      w_up = 1
+      if lt sub get g_wl_qtail l get g_wl_qhead l 192
+        w_ok = 1
+      end
+    end
+  end
+  if and eq w_up 1 eq w_ok 0
+    ret false
+  end
+  ret true
 end
 
 fn pgu_pick_rlane to ulong
@@ -947,6 +1050,9 @@ fn pgu_on_rl_send_cqe ln ulong gen ulong res int to void
 end
 
 fn pgu_pack_wbatch ln ulong to void
+  if ne get g_wl_in_rb ln 0
+    ret
+  end
   sent = get g_wl_qsent ln
   tail = get g_wl_qtail ln
   if ge sent tail
@@ -955,11 +1061,32 @@ fn pgu_pack_wbatch ln ulong to void
   if ne get g_wl_bhead ln get g_wl_btail ln
     ret
   end
-  cnt = sub tail sent
-  if gt cnt 64
-    cnt = 64
+  if gt get g_wl_txlen ln 4096
+    ret
   end
-  if gt get g_wl_txlen ln 48000
+  cnt = ulong 0
+  if gt get g_wl_replay ln 0
+    cnt = 1
+  else
+    maxc = sub tail sent
+    if gt maxc 64
+      maxc = 64
+    end
+    est = ulong 128
+    for j ulong maxc bound 64
+      qidx = add mul ln LANE_QCAP and add sent j LANE_QMASK
+      isz = ulong 96
+      if eq get g_wl_qkind qidx 4
+        isz = add 128 ulong get g_wl_qblen qidx
+      end
+      if and gt cnt 0 gt add est isz 56000
+        break
+      end
+      est = add est isz
+      cnt = add cnt 1
+    end
+  end
+  if eq cnt 0
     ret
   end
   bt = get g_wl_btail ln
@@ -991,7 +1118,9 @@ fn pgu_flush_wlane ln ulong to void
   if ne get g_wl_tx_if ln 0
     ret
   end
-  pgu_pack_wbatch ln
+  if eq get g_wl_in_rb ln 0
+    pgu_pack_wbatch ln
+  end
   tot = get g_wl_txlen ln
   if eq tot 0
     ret
@@ -1004,6 +1133,14 @@ fn pgu_flush_wlane ln ulong to void
   put g_wl_tx_act ln sub 1 bank
   put g_wl_txlen ln 0
   ur_push_wl_send ln bank 0 tot
+end
+
+fn pgu_wl_send_rollback ln ulong to void
+  put g_wl_in_rb ln 1
+  wl_tx_u8 ln uchar 81
+  wl_tx_be32 ln 13
+  wl_tx_cstr ln t_q_rb
+  pgu_flush_wlane ln
 end
 
 fn pgu_on_wl_send_cqe ln ulong gen ulong res int to void
@@ -1109,25 +1246,22 @@ fn pgu_enq_read slot ulong gen ulong kind ulong pid ulong fmt ulong to bool
   ret true
 end
 
-fn pgu_save_cmeta qidx ulong bl ulong to void
+fn pgu_save_cmeta qidx ulong cidx ulong bl ulong to void
   ul = get g_jwt_ulen 0
   if gt ul 64
     ul = 64
   end
-  ubase = mul qidx 64
+  ubase = mul cidx 64
   for i ulong ul bound 64
-    put g_wl_quser add ubase i get g_jwt_user i
+    put g_cb_user add ubase i get g_jwt_user i
   end
-  put g_wl_qulen qidx uchar ul
-  if le bl 512
-    bbase = mul qidx 512
-    for i ulong bl bound 512
-      put g_wl_qbody add bbase i get g_post_body i
-    end
-    put g_wl_qblen qidx ushort bl
-  else
-    put g_wl_qblen qidx ushort 65535
+  put g_cb_ulen cidx uchar ul
+  bbase = mul cidx 2048
+  for i ulong bl bound 2048
+    put g_cb_buf add bbase i get g_post_body i
   end
+  put g_wl_qcb qidx ushort cidx
+  put g_wl_qblen qidx ushort bl
 end
 
 fn pgu_enq_create slot ulong gen ulong uid ulong fmt ulong to bool
@@ -1139,6 +1273,10 @@ fn pgu_enq_create slot ulong gen ulong uid ulong fmt ulong to bool
   if gt bl 2000
     ret false
   end
+  cidx = cb_alloc
+  if ge cidx CB_POOL
+    ret false
+  end
   tl = get g_wl_qtail ln
   qidx = add mul ln LANE_QCAP and tl LANE_QMASK
   put g_wl_qslot qidx uint slot
@@ -1147,9 +1285,9 @@ fn pgu_enq_create slot ulong gen ulong uid ulong fmt ulong to bool
   put g_wl_qfmt qidx uchar fmt
   put g_wl_qpid qidx 0
   put g_wl_quid qidx uid
-  pgu_save_cmeta qidx bl
+  pgu_save_cmeta qidx cidx bl
   put g_wl_qtail ln add tl 1
-  if gt bl 512
+  if ge sub get g_wl_qtail ln get g_wl_qsent ln 64
     pgu_flush_wlane ln
   end
   ret true
@@ -1376,8 +1514,7 @@ fn pgu_r_on_msg ln ulong mt uchar boff ulong blen ulong to void
     ret
   end
   if eq mt 69
-    put g_rl_cerr ln 1
-    pgu_r_finish ln
+    pgu_fail_rlane ln
     ret
   end
 end
@@ -1408,10 +1545,7 @@ fn pgu_is_term_mt mt uchar to bool
   if eq mt 69
     ret true
   end
-  if eq mt 90
-    ret true
-  end
-  ret eq mt 78
+  ret eq mt 90
 end
 
 fn pgu_rl_has_full_query ln ulong to bool
@@ -1457,6 +1591,9 @@ fn pgu_rl_drain_one ln ulong base ulong to bool
       ret true
     end
     pgu_r_on_msg ln mt add base add rp 5 sub ml 4
+    if eq get g_rl_ready ln 0
+      ret false
+    end
     put g_rl_rpos ln add rp tot
     if pgu_is_term_mt mt
       ret true
@@ -1538,59 +1675,57 @@ fn pgu_w_parse_err ln ulong boff ulong blen ulong to void
   end
 end
 
-fn pgu_w_emit_au qidx ulong to void
+fn pgu_w_emit_au cidx ulong to void
   jo_txt_fast t_jo_au
   jo_ch uchar 34
-  ul = ulong get g_wl_qulen qidx
-  ubase = mul qidx 64
+  ul = ulong get g_cb_ulen cidx
+  ubase = mul cidx 64
   for i ulong ul bound 64
-    jo_jch get g_wl_quser add ubase i
+    jo_jch get g_cb_user add ubase i
   end
   jo_ch uchar 34
   jo_txt_fast t_ok_lk0
 end
 
-fn pgu_w_omf_body qidx ulong to void
-  ul = ulong get g_wl_qulen qidx
+fn pgu_w_omf_body qidx ulong cidx ulong to void
+  ul = ulong get g_cb_ulen cidx
   omf_u16 ul
-  ubase = mul qidx 64
+  ubase = mul cidx 64
   p = get g_jolen 0
   for i ulong ul bound 64
-    put g_jout add p i get g_wl_quser add ubase i
+    if lt p 65536
+      put g_jout p get g_cb_user add ubase i
+      p = add p 1
+    end
   end
-  put g_jolen 0 add p ul
+  put g_jolen 0 p
   bl = ulong get g_wl_qblen qidx
-  if eq bl 65535
-    pbl = get g_post_blen 0
-    omf_u16 pbl
-    p2 = get g_jolen 0
-    for i ulong pbl bound 4096
-      put g_jout add p2 i get g_post_body i
+  omf_u16 bl
+  bbase = mul cidx 2048
+  p2 = get g_jolen 0
+  for i ulong bl bound 2048
+    if lt p2 65536
+      put g_jout p2 get g_cb_buf add bbase i
+      p2 = add p2 1
     end
-    put g_jolen 0 add p2 pbl
-  else
-    omf_u16 bl
-    bbase = mul qidx 512
-    p2 = get g_jolen 0
-    for i ulong bl bound 512
-      put g_jout add p2 i get g_wl_qbody add bbase i
-    end
-    put g_jolen 0 add p2 bl
   end
+  put g_jolen 0 p2
 end
 
-fn pgu_w_reply_created_omf ridx ulong qidx ulong slot ulong gen ulong to void
+fn pgu_w_reply_created_omf ridx ulong qidx ulong cidx ulong slot ulong gen ulong to void
   omf_reset 4 0 1
   omf_u64 get g_wl_rid ridx
   omf_u64 get g_wl_rts ridx
   omf_u32 0
-  pgu_w_omf_body qidx
+  pgu_w_omf_body qidx cidx
+  cb_free cidx
   r5_reply_client slot gen 201
 end
 
 fn pgu_w_reply_created ridx ulong qidx ulong slot ulong gen ulong fmt ulong to void
+  cidx = ulong get g_wl_qcb qidx
   if eq fmt 1
-    pgu_w_reply_created_omf ridx qidx slot gen
+    pgu_w_reply_created_omf ridx qidx cidx slot gen
     ret
   end
   jo_reset
@@ -1600,21 +1735,15 @@ fn pgu_w_reply_created ridx ulong qidx ulong slot ulong gen ulong fmt ulong to v
   jo_txt_fast t_jo_body
   jo_ch uchar 34
   bl = ulong get g_wl_qblen qidx
-  if eq bl 65535
-    pbl = get g_post_blen 0
-    for i ulong pbl bound 4096
-      jo_jch get g_post_body i
-    end
-  else
-    bbase = mul qidx 512
-    for i ulong bl bound 512
-      jo_jch get g_wl_qbody add bbase i
-    end
+  bbase = mul cidx 2048
+  for i ulong bl bound 2048
+    jo_jch get g_cb_buf add bbase i
   end
   jo_ch uchar 34
   jo_txt_fast t_jo_ts
   jo_bin_ts get g_wl_rts ridx
-  pgu_w_emit_au qidx
+  pgu_w_emit_au cidx
+  cb_free cidx
   r5_reply_client slot gen 201
 end
 
@@ -1655,11 +1784,14 @@ fn pgu_w_reply_one ln ulong j ulong qidx ulong to void
   end
 end
 
-fn pgu_w_finish_batch ln ulong to void
+fn pgu_w_finish_batch ln ulong tx_st uchar to void
   bh = get g_wl_bhead ln
   if ge bh get g_wl_btail ln
     put g_wl_bstep ln 0
     put g_wl_qerr ln 0
+    if ne tx_st 73
+      pgu_wl_send_rollback ln
+    end
     ret
   end
   bidx = add mul ln WB_CAP and bh WB_MASK
@@ -1673,7 +1805,13 @@ fn pgu_w_finish_batch ln ulong to void
     kind = ulong get g_wl_qkind qidx
     fmt = ulong get g_wl_qfmt qidx
     put g_wl_qhead ln add hd 1
+    if gt get g_wl_replay ln 0
+      put g_wl_replay ln sub get g_wl_replay ln 1
+    end
     if ne get g_wl_qerr ln 0
+      if eq kind 4
+        cb_free ulong get g_wl_qcb qidx
+      end
       if and eq kind 5 eq get g_wl_q23503 ln 1
         if eq fmt 1
           omf_reset 255 44 0
@@ -1700,25 +1838,22 @@ fn pgu_w_finish_batch ln ulong to void
       end
       put g_wl_qhead ln add hd bsz
     else
-      for j ulong bsz bound 64
-        qidx = add mul ln LANE_QCAP and add hd j LANE_QMASK
-        slot = ulong get g_wl_qslot qidx
-        gen = ulong get g_wl_qgen qidx
-        fmt = ulong get g_wl_qfmt qidx
-        if eq fmt 1
-          omf_reset 255 50 0
-        else
-          set_err_json t_e_int
-        end
-        r5_reply_client slot gen 500
-      end
-      put g_wl_qhead ln add hd bsz
+      note Transaction rolled back by PG: rewind qsent and replay all bsz items individually!
+      put g_wl_qsent ln hd
+      put g_wl_replay ln bsz
     end
   end
   put g_wl_bstep ln 0
   put g_wl_qerr ln 0
   put g_wl_q23503 ln 0
   put g_wl_qrows ln 0
+  if ne tx_st 73
+    pgu_wl_send_rollback ln
+  else
+    if lt get g_wl_qsent ln get g_wl_qtail ln
+      pgu_flush_wlane ln
+    end
+  end
 end
 
 fn pgu_w_on_row ln ulong boff ulong blen ulong to void
@@ -1741,6 +1876,27 @@ fn pgu_w_on_row ln ulong boff ulong blen ulong to void
 end
 
 fn pgu_w_on_msg ln ulong mt uchar boff ulong blen ulong to void
+  if ne get g_wl_in_rb ln 0
+    if eq mt 90
+      tx_st = uchar 73
+      if ge blen 1
+        tx_st = get g_wl_rx boff
+      end
+      put g_wl_in_rb ln 0
+      put g_wl_bstep ln 0
+      put g_wl_qerr ln 0
+      put g_wl_q23503 ln 0
+      put g_wl_qrows ln 0
+      if ne tx_st 73
+        pgu_fail_wlane ln
+        ret
+      end
+      if lt get g_wl_qsent ln get g_wl_qtail ln
+        pgu_flush_wlane ln
+      end
+    end
+    ret
+  end
   if eq mt 68
     pgu_w_on_row ln boff blen
     ret
@@ -1770,7 +1926,11 @@ fn pgu_w_on_msg ln ulong mt uchar boff ulong blen ulong to void
     ret
   end
   if eq mt 90
-    pgu_w_finish_batch ln
+    tx_st = uchar 73
+    if ge blen 1
+      tx_st = get g_wl_rx boff
+    end
+    pgu_w_finish_batch ln tx_st
     ret
   end
 end
@@ -1831,6 +1991,9 @@ fn pgu_on_wl_recv_cqe ln ulong gen ulong res int to void
       break
     end
     pgu_w_on_msg ln mt add base add rp 5 sub ml 4
+    if eq get g_wl_ready ln 0
+      ret
+    end
     put g_wl_rpos ln add rp tot
   end
   pgu_w_lazy_compact ln
@@ -1875,6 +2038,9 @@ fn pgu_fail_wlane ln ulong to void
     slot = ulong get g_wl_qslot qidx
     gen = ulong get g_wl_qgen qidx
     fmt = ulong get g_wl_qfmt qidx
+    if eq get g_wl_qkind qidx 4
+      cb_free ulong get g_wl_qcb qidx
+    end
     put g_wl_qhead ln add hd 1
     if eq fmt 1
       omf_reset 255 50 0

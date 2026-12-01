@@ -13,10 +13,12 @@ const R5_RX_POOL ulong 2048
 const R5_RX_SZ ulong 4096
 const R5_TX_POOL ulong 2048
 const R5_TX_SZ ulong 8192
+const R5_LTX_POOL ulong 32
+const R5_LTX_SZ ulong 65536
 const R5_PAR_POOL ulong 512
 const R5_PAR_SZ ulong 20480
-const R5_DEF_CAP ulong 8192
-const R5_DEF_MASK ulong 8191
+const R5_DEF_CAP ulong 65536
+const R5_DEF_MASK ulong 65535
 const R5_IDLE_S uint 90
 const R5_BACKLOG int 8192
 const R5_HDR_PAD ulong 160
@@ -58,6 +60,13 @@ global g_tx_off ulong 2048
 global g_tx_rem ulong 2048
 global g_txpool uchar 16777216
 
+note LIFO Async Large-TX Pool (32 x 64 KiB = 2 MiB virtual BSS, 0 RSS unless >8 KiB uncompressed reply)
+global g_ltxfree ushort 32
+global g_ltxftop ulong 1
+global g_ltx_off ulong 32
+global g_ltx_rem ulong 32
+global g_ltxpool uchar 2097152
+
 note Partial/Pipelined RX Buffer Pool (512 x 20 KiB)
 global g_pfree ushort 512
 global g_pftop ulong 1
@@ -65,7 +74,7 @@ global g_prlen ulong 512
 global g_prbuf uchar 10485760
 
 note Backpressure deferred-read ring
-global g_def_q uint 8192
+global g_def_q uint 65536
 global g_def_head ulong 1
 global g_def_tail ulong 1
 
@@ -394,6 +403,12 @@ fn init_worker_tables to void
     put g_tx_rem i 0
   end
   put g_txftop 0 R5_TX_POOL
+  for i ulong R5_LTX_POOL bound 32
+    put g_ltxfree i ushort sub sub R5_LTX_POOL 1 i
+    put g_ltx_off i 0
+    put g_ltx_rem i 0
+  end
+  put g_ltxftop 0 R5_LTX_POOL
   for i ulong R5_PAR_POOL bound 512
     put g_pfree i ushort sub sub R5_PAR_POOL 1 i
     put g_prlen i 0
@@ -517,6 +532,27 @@ fn tx_free tidx ulong to void
   end
 end
 
+fn ltx_alloc to ulong
+  top = get g_ltxftop 0
+  if eq top 0
+    ret 65535
+  end
+  top = sub top 1
+  put g_ltxftop 0 top
+  ret ulong get g_ltxfree top
+end
+
+fn ltx_free lidx ulong to void
+  if ge lidx R5_LTX_POOL
+    ret
+  end
+  top = get g_ltxftop 0
+  if lt top R5_LTX_POOL
+    put g_ltxfree top ushort lidx
+    put g_ltxftop 0 add top 1
+  end
+end
+
 fn par_alloc to ulong
   top = get g_pftop 0
   if eq top 0
@@ -564,6 +600,17 @@ fn ur_push_cli_send slot ulong gen ulong fd int tidx ulong off ulong remn ulong 
   if lt rc 0
     x = ur_reap_to_sw uint 0
     rc = urpush g_ur_ring 0 128 UR_OP_SEND fd g_txpool off remn uint 16384 ud
+  end
+  put g_ur_sqp 0 add get g_ur_sqp 0 1
+end
+
+fn ur_push_cli_lsend slot ulong gen ulong fd int lidx ulong off ulong remn ulong to void
+  ud = ur_pack_cli UTAG_CLI_SEND add R5_TX_POOL lidx gen slot
+  ur_ensure_sq
+  rc = urpush g_ur_ring 0 128 UR_OP_SEND fd g_ltxpool off remn uint 16384 ud
+  if lt rc 0
+    x = ur_reap_to_sw uint 0
+    rc = urpush g_ur_ring 0 128 UR_OP_SEND fd g_ltxpool off remn uint 16384 ud
   end
   put g_ur_sqp 0 add get g_ur_sqp 0 1
 end
@@ -709,7 +756,7 @@ end
 fn r5_send_sync_buf slot ulong gen ulong soff ulong tot ulong to void
   fd = get g_cfd slot
   pos = ulong 0
-  for iter ulong 64
+  for iter ulong 256
     if ge pos tot
       break
     end
@@ -727,28 +774,96 @@ fn r5_send_sync_buf slot ulong gen ulong soff ulong tot ulong to void
     r5_conn_close slot
     ret
   end
-  if eq and ulong get g_cflg slot 1 0
-    r5_conn_close slot
-    ret
-  end
-  put g_cst slot uchar 1
-  ur_push_cli_poll slot gen fd
+  r5_on_send_done slot gen fd get g_clast slot
 end
 
-note Rare fallback (>8 KiB uncompressed response or TX pool temporarily full): sync send
-fn r5_reply_sync_fallback slot ulong gen ulong status ulong to void
+fn r5_emit_lpool_gz slot ulong gen ulong lidx ulong blen ulong to void
+  hlen = get g_hdr_len 0
+  soff = add mul lidx R5_LTX_SZ sub R5_HDR_PAD hlen
+  for i ulong hlen bound 160
+    put g_ltxpool add soff i get g_hdr_tmp i
+  end
+  tot = add hlen blen
+  put g_ltx_off lidx soff
+  put g_ltx_rem lidx tot
+  put g_cst slot uchar 4
+  ur_push_cli_lsend slot gen get g_cfd slot lidx soff tot
+end
+
+fn r5_emit_lpool_raw slot ulong gen ulong lidx ulong blen ulong to void
+  hlen = get g_hdr_len 0
+  lbase = mul lidx R5_LTX_SZ
+  for i ulong hlen bound 160
+    put g_ltxpool add lbase i get g_hdr_tmp i
+  end
+  bbase = add lbase hlen
+  for i ulong blen bound 65536
+    put g_ltxpool add bbase i get g_jout i
+  end
+  tot = add hlen blen
+  put g_ltx_off lidx lbase
+  put g_ltx_rem lidx tot
+  put g_cst slot uchar 4
+  ur_push_cli_lsend slot gen get g_cfd slot lidx lbase tot
+end
+
+note Async 64 KiB Large-TX Pool reply (zero blocking send(), full pipelining via r5_on_send_done!)
+fn r5_reply_large_async slot ulong gen ulong status ulong to bool
+  lidx = ltx_alloc
+  if ge lidx R5_LTX_POOL
+    ret false
+  end
   flg = ulong get g_cflg slot
   blen = get g_jolen 0
   use_gz = ulong 0
   if eq get g_gzip_on 0 1
     if ne and flg 2 0
-      if ge blen 128
-        gl = gzpack g_jout 0 blen g_tx_tmp R5_HDR_PAD 65000
+      if and ge blen 128 le blen 52200
+        gl = gzpack g_jout 0 blen g_ltxpool add mul lidx R5_LTX_SZ R5_HDR_PAD sub R5_LTX_SZ R5_HDR_PAD
         if and gt gl 0 lt ulong gl blen
           use_gz = 1
           blen = ulong gl
         end
       end
+    end
+  end
+  if eq use_gz 0
+    if gt blen sub R5_LTX_SZ R5_HDR_PAD
+      blen = sub R5_LTX_SZ R5_HDR_PAD
+    end
+  end
+  hlen = r5_build_hdr status use_gz blen and flg 1 shr and flg 4 2
+  if eq use_gz 1
+    r5_emit_lpool_gz slot gen lidx blen
+  else
+    r5_emit_lpool_raw slot gen lidx blen
+  end
+  ret true
+end
+
+note Ultra-rare fallback (only if both 2048x8KiB and 32x64KiB async pools are simultaneously full)
+fn r5_reply_sync_fallback slot ulong gen ulong status ulong to void
+  if r5_reply_large_async slot gen status
+    ret
+  end
+  flg = ulong get g_cflg slot
+  blen = get g_jolen 0
+  use_gz = ulong 0
+  if eq get g_gzip_on 0 1
+    if ne and flg 2 0
+      if and ge blen 128 le blen 52200
+        gl = gzpack g_jout 0 blen g_tx_tmp R5_HDR_PAD sub 65536 R5_HDR_PAD
+        if and gt gl 0 lt ulong gl blen
+          use_gz = 1
+          blen = ulong gl
+        end
+      end
+    end
+  end
+  if eq use_gz 0
+    maxb = sub 65536 R5_HDR_PAD
+    if gt blen maxb
+      blen = maxb
     end
   end
   hlen = r5_build_hdr status use_gz blen and flg 1 shr and flg 4 2
@@ -762,7 +877,7 @@ fn r5_reply_sync_fallback slot ulong gen ulong status ulong to void
     for i ulong hlen bound 160
       put g_tx_tmp i get g_hdr_tmp i
     end
-    for i ulong blen bound 65000
+    for i ulong blen bound 65536
       put g_tx_tmp add hlen i get g_jout i
     end
   end
@@ -811,6 +926,11 @@ fn r5_reply_client slot ulong gen ulong status ulong to void
   end
   flg = ulong get g_cflg slot
   blen = get g_jolen 0
+  note gzpack requires dcap >= slen + (slen >> 2) + 32 -> 8032B pool fits slen <= 6400B; route larger replies to 64KiB async pool!
+  if gt blen 6350
+    r5_reply_sync_fallback slot gen status
+    ret
+  end
   tidx = tx_alloc
   if ge tidx R5_TX_POOL
     r5_reply_sync_fallback slot gen status
@@ -1033,6 +1153,9 @@ fn rx_parse_req_line le0 ulong to bool
 end
 
 fn rx_hdr_cl vs ulong vl ulong to bool
+  if or eq vl 0 gt vl 10
+    ret false
+  end
   clv = ulong 0
   for i ulong vl bound 16
     dc = get g_rx_tmp add vs i
@@ -1152,7 +1275,7 @@ fn rx_parse_http rlen ulong to ulong
     ret 2
   end
   cl = get g_rclen 0
-  if gt cl 16384
+  if or gt cl 16384 gt add hend cl R5_PAR_SZ
     ret 2
   end
   if lt rlen add hend cl
@@ -1172,19 +1295,19 @@ fn parse_omf_post_body boff ulong blen ulong to ulong
   if ne add payl 2 blen
     ret 1
   end
-  if gt payl 2000
+  if gt payl 4096
     ret 3
   end
   s = add boff 2
   e = add s payl
-  while lt s e bound 2048
+  while lt s e bound 4096
     c = get g_rx_tmp s
     if and ne c 32 and ne c 9 and ne c 10 ne c 13
       break
     end
     s = add s 1
   end
-  while gt e s bound 2048
+  while gt e s bound 4096
     c = get g_rx_tmp sub e 1
     if and ne c 32 and ne c 9 and ne c 10 ne c 13
       break
@@ -1194,6 +1317,9 @@ fn parse_omf_post_body boff ulong blen ulong to ulong
   n = sub e s
   if eq n 0
     ret 2
+  end
+  if gt n 2000
+    ret 3
   end
   cp = ulong 0
   for i ulong n bound 2048
@@ -1683,7 +1809,48 @@ fn r5_on_send_done slot ulong gen ulong fd int now_s uint to void
   ur_push_cli_poll slot gen fd
 end
 
+fn r5_on_cli_lsend slot ulong gen ulong lidx ulong res int now_s uint to void
+  if ge slot R5_MAX_CONNS
+    ltx_free lidx
+    ret
+  end
+  if ne ulong get g_cgen slot gen
+    ltx_free lidx
+    ret
+  end
+  fd = get g_cfd slot
+  if lt fd 0
+    ltx_free lidx
+    ret
+  end
+  if lt res 0
+    if eq res int -11
+      ur_push_cli_lsend slot gen fd lidx get g_ltx_off lidx get g_ltx_rem lidx
+      ret
+    end
+    ltx_free lidx
+    r5_conn_close slot
+    ret
+  end
+  remn = get g_ltx_rem lidx
+  sent = ulong res
+  if lt sent remn
+    noff = add get g_ltx_off lidx sent
+    nrem = sub remn sent
+    put g_ltx_off lidx noff
+    put g_ltx_rem lidx nrem
+    ur_push_cli_lsend slot gen fd lidx noff nrem
+    ret
+  end
+  ltx_free lidx
+  r5_on_send_done slot gen fd now_s
+end
+
 fn r5_on_cli_send slot ulong gen ulong tidx ulong res int now_s uint to void
+  if ge tidx R5_TX_POOL
+    r5_on_cli_lsend slot gen sub tidx R5_TX_POOL res now_s
+    ret
+  end
   if ge slot R5_MAX_CONNS
     tx_free tidx
     ret
@@ -1721,7 +1888,7 @@ fn r5_on_cli_send slot ulong gen ulong tidx ulong res int now_s uint to void
 end
 
 fn r5_drain_deferred now_s uint to void
-  for iter ulong 256
+  for iter ulong 512
     hd = get g_def_head 0
     if ge hd get g_def_tail 0
       ret
@@ -1744,7 +1911,8 @@ fn r5_sweep_slice now_s uint to void
   cur = get g_sweep_cur 0
   for k ulong 4096
     if ge get g_cfd cur 0
-      if eq get g_cst cur 1
+      st = ulong get g_cst cur
+      if or eq st 1 eq st 2
         ls = get g_clast cur
         if gt now_s ls
           if gt sub now_s ls R5_IDLE_S
@@ -1817,6 +1985,7 @@ fn r5_handle_cqe ud ulong res int now_s uint can_rd ulong to void
   end
   if eq tag UTAG_TIMER
     r5_sweep_slice now_s
+    pgu_heal_lanes
     ur_push_timer
     ret
   end
@@ -1902,11 +2071,14 @@ fn worker_loop wid ulong to int
     ret 1
   end
   while true bound 9223372036854775807
-    min_c = uint 1
-    if lt get g_cq_head 0 get g_cq_tail 0
-      min_c = uint 0
+    pending = sub get g_cq_tail 0 get g_cq_head 0
+    if lt pending 49152
+      min_c = uint 1
+      if gt pending 0
+        min_c = uint 0
+      end
+      nr = ur_reap_to_sw min_c
     end
-    nr = ur_reap_to_sw min_c
     now = monons
     ns_s = div ulong now 1000000000
     now_s = uint and ns_s 4294967295

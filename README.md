@@ -1,8 +1,8 @@
 # omega-million — Pure Seeded Omega (OM-2) Million Users Challenge Server
 
-**What this unlocks:** Standard web servers (C#, Go, Rust, Node, Java, Python) spend gigabytes of RAM on runtimes, garbage collectors, `libc`, `libpq`, `zlib`, `liburing`, and reverse proxies just to shuttle JSON between users and PostgreSQL. `omega-million` is a **100% pure seeded Omega (OM-2)** HTTP/1.1 + PostgreSQL v3 + RFC 1952 `gzip` + HS256 JWT + native Linux `io_uring` server compiled straight to a **148 KiB static AArch64 ELF** (and **915 KiB static x86-64 ELF**) with **zero C, zero `gcc`, zero `libc`, zero `libpq`, zero `zlib`, zero `liburing`, and zero OpenSSL**.
+**What this unlocks:** Standard web servers (C#, Go, Rust, Node, Java, Python) spend gigabytes of RAM on runtimes, garbage collectors, `libc`, `libpq`, `zlib`, `liburing`, and reverse proxies just to shuttle JSON between users and PostgreSQL. `omega-million` is a **100% pure seeded Omega (OM-2)** HTTP/1.1 + PostgreSQL v3 + RFC 1952 `gzip` + HS256 JWT + native Linux `io_uring` server compiled straight to a **156 KiB static AArch64 ELF** (and **951 KiB static x86-64 ELF**) with **zero C, zero `gcc`, zero `libc`, zero `libpq`, zero `zlib`, zero `liburing`, and zero OpenSSL**.
 
-**The everyday analogy:** Most servers run a massive front-of-house management layer just to carry orders between diners and the kitchen. `omega-million` bolts every table straight to the kitchen over native Linux `io_uring` submission/completion rings, an inline ARMv8.1 silicon `gzip` encoder (`gzpack`, `1.27 GB/s`), and pipelined binary PostgreSQL lanes — holding **750,000 live concurrent users on a single CPU core in `30.26 MiB` peak RAM** (`700,000` users with `0` errors and `p99 = 53.1 ms`), and **1,000,000 live concurrent users across 10 workers in `34.77 MiB` total peak RAM (`36.5 bytes/user`)**.
+**The everyday analogy:** Most servers run a massive front-of-house management layer just to carry orders between diners and the kitchen. `omega-million` bolts every table straight to the kitchen over native Linux `io_uring` submission/completion rings, an inline ARMv8.1 silicon `gzip` encoder (`gzpack`, `1.27 GB/s`), and pipelined binary PostgreSQL lanes — holding **750,000 live concurrent users on a single CPU core with `0` errors (`p99 = 573.1 ms`, `max = 861.8 ms`) in `34.10 MiB` peak RAM**, and **1,000,000 live concurrent users across 10 workers in `34.77 MiB` total peak RAM (`36.5 bytes/user`)**.
 
 ---
 
@@ -10,7 +10,7 @@
 
 All challenge tests ran against the official `arjaythedev/million-users-challenge` harness (`schema.sql`, `seed/make-seed.sh` deterministic SHA-256 `738d11ab3164c13177e347f75038d1e80b43c64e754544a42d1c32bd8d7bcf1d`, 42-check `test/run.sh`, and official `bench/mload` with `-gzip -think-scale 2.5` and PostgreSQL `synchronous_commit = on`, `enable_memoize = off`).
 
-> **Honest Scope Boundary (`SAME_HOST_SPARK_BENCH` vs `NOT_RUN`):** All benchmarks below executed on a single physical **DGX Spark** (`20×` ARM64 Grace cores, `121 GiB` RAM, Ubuntu 24.04 / Linux `7.0.0-1019-nvidia`) hosting `omega-million`, PostgreSQL 18.7 (`box/postgresql.conf` settings, `synchronous_commit = on`), and the load generators simultaneously over multi-IP loopback (`127.0.0.1..16`, ports `18800,18801`). In strict 1-core runs, `omega-million` runs as 1 process pinned strictly to CPU 0 (`Cpus_allowed_list: 0`), while load generators run on CPUs `4-19`. The official 3-box Synteq 16-core x86-64 benchmark is **NOT_RUN** (official judging is closed); the static x86-64 Rung 5 binary (`bin/omega-million-r5-x86`, `915 KiB`, SHA-256 `e3ab3b75...`) is compiled and ready for x86-64 hardware.
+> **Honest Scope Boundary (`SAME_HOST_SPARK_BENCH` vs `NOT_RUN`):** All benchmarks below executed on a single physical **DGX Spark** (`20×` ARM64 Grace cores, `121 GiB` RAM, Ubuntu 24.04 / Linux `7.0.0-1019-nvidia`) hosting `omega-million`, PostgreSQL 18.7 (`box/postgresql.conf` settings, `synchronous_commit = on`), and the load generators simultaneously over multi-IP loopback (`127.0.0.1..16`, ports `18800,18801`). In strict 1-core runs, `omega-million` runs as 1 process pinned strictly to CPU 0 (`Cpus_allowed_list: 0`), while load generators run on CPUs `4-19`. The official 3-box Synteq 16-core x86-64 benchmark is **NOT_RUN** (official judging is closed); the static x86-64 Rung 5 binary (`bin/omega-million-r5-x86`, `951 KiB`, SHA-256 `0fecae97...`) is compiled and ready for x86-64 hardware.
 
 ### 1. Correctness & Compiler Gates (`VERIFIED`)
 
@@ -20,8 +20,9 @@ All challenge tests ran against the official `arjaythedev/million-users-challeng
 | Native ARMv8.1 silicon `gzpack` (209 ARM64 insns, `4.02 us/call`, `1.27 GB/s`) | Exact `gzip -dc` match on ARM64 + `qemu-x86_64` | **PASS** (`2.05×` on `feed.json`) |
 | Native Linux `io_uring` (`urinit`/`urpush`/`urwait`) live NOP + TCP + Trap-3 negative control | Linux ARM64 + x86-64 codegen | **PASS** (`rc=0`, neg `rc=103`) |
 | Rung 1 (`pollfds`, `79 KiB`), Rung 2 (`epoll`), Rung 3 (`epoll` + `gzip`), Rung 4 (`epoll` + `gzpack` + 8R/4W binary PG) | Official `test/run.sh`, PG 18.7 SCRAM-SHA-256, dual ports | **42/42 PASS** each |
-| Rung 5 (`io_uring` + `gzpack` + 8R/4W binary PG + group-commit + `/om/*` dual-mode, `148 KiB` AArch64 / `915 KiB` x86-64) | Official `test/run.sh`, PG 18.7 SCRAM-SHA-256, dual ports | **42/42 PASS** |
+| Rung 5 (`io_uring` + `gzpack` + 8R/4W binary PG + group-commit + `/om/*` dual-mode, `156 KiB` AArch64 / `951 KiB` x86-64) | Official `test/run.sh`, PG 18.7 SCRAM-SHA-256, dual ports | **42/42 PASS** |
 | Degraded `/health` negative control (Rung 5, unreachable PG port `59999`) | HTTP `503` JSON schema | **PASS** (`503`, `status=degraded`) |
+| Adversarial stress suite (concurrent FK `23503` poison batch + `ROLLBACK` replay, concurrent 2 KB UTF-8 bodies, 40 KB–62 KB `/feed` & `/om/feed` gzip/pipelining, `pg_terminate_backend` 12→0→12 auto-heal) | Live PostgreSQL 18.7 against Rung 5 | **PASS** (`0` corruptions, `16/16 201`, `16/16 404`, `12/12` healed) |
 | Pure-Omega `OMFD01` binary wire lane (`/om/health`, `/om/feed`, `/om/posts/:id`, `/om/posts`, `/om/posts/:id/like`) | Exact field parity vs JSON `/feed` + `gzip -dc` round-trip | **PASS** (`5,303 B -> 3,956 B` raw, `-25.4%`; `2,359 B -> 2,180 B` gzip, `-7.6%`) |
 
 ---
@@ -39,11 +40,11 @@ Every row below ran a **single `omega-million` process pinned to CPU 0** against
 | R4c (`epoll` + `gzpack` + coalesced GC) | 600,000 | 45s + 30s | 21,637 | 1,622,752 | 0 (`0.000%`) | 0.95 ms | 4.04 ms | 46.69 ms | 83.5% | 23.10 MiB | `receipts/bench_r4c_1c_600k.json` | **PASS** |
 | **R5 (`io_uring` + `gzpack` + 8R/4W PG)** | **500,000** | 45s + 30s | 18,020 | 1,351,508 | **0 (`0.000%`)** | **0.57 ms** | **2.63 ms** | **4.51 ms** | **77.5%** | **24.87 MiB** | `receipts/bench_r5_1c_500k.json` | **PASS** |
 | **R5 (`io_uring` + `gzpack` + 8R/4W PG)** | **600,000** | 45s + 30s | 21,628 | 1,622,112 | **0 (`0.000%`)** | 1.26 ms | 5.66 ms | **8.78 ms** | **84.4%** | **25.63 MiB** | `receipts/bench_r5_1c_600k.json` | **PASS** |
-| **R5 (`io_uring` + `gzpack` + 8R/4W PG)** | **700,000** | 55s + 30s | **24,304** | **2,065,809** | **0 (`0.000%`)** | **2.77 ms** | **35.69 ms** | **53.14 ms** | **87.5%** | **28.73 MiB** | `receipts/bench_r5_1c_700k.json` | **PASS (0-err peak)** |
-| **R5 (`io_uring` + `gzpack` + 8R/4W PG)** | **750,000** | 55s + 30s | **25,974** | **2,207,819** | 18,413 (`0.834%`) | **7.19 ms** | **438.08 ms** | **811.86 ms** | **88.6%** | **30.26 MiB** | `receipts/bench_r5_1c_750k.json` | **PASS (1c ceiling)** |
-| R5 (`io_uring`, saturation boundary) | 800,000 | 60s + 30s | 26,713 | 2,404,151 | 112,585 (`4.683%`) | 55.30 ms | 1,764.19 ms | 3,335.14 ms | 89.2% | 31.56 MiB | `receipts/bench_r5_1c_800k.json` | **FAIL (saturated)** |
+| **R5 (`io_uring` + `gzpack` + 8R/4W PG)** | **700,000** | 55s + 30s | 24,304 | 2,065,809 | **0 (`0.000%`)** | **2.77 ms** | **35.69 ms** | **53.14 ms** | **87.5%** | **28.73 MiB** | `receipts/bench_r5_1c_700k.json` | **PASS** |
+| **R5 (`io_uring` + `gzpack` + 8R/4W PG + write BP)** | **750,000** | 55s + 30s | **25,999** | **2,209,930** | **0 (`0.000%`)** | **9.79 ms** | **438.08 ms** | **573.10 ms** | **88.7%** | **34.10 MiB** | `receipts/bench_r5_1c_750k.json` | **PASS (0-err 1c ceiling)** |
+| R5 (`io_uring`, latency saturation boundary) | 800,000 | 60s + 30s | 26,226 | 2,360,435 | **0 (`0.000%`)** | 92.77 ms | 2,195.92 ms | 7,926.35 ms | 89.9% | 36.01 MiB | `receipts/bench_r5_1c_800k.json` | **FAIL (saturated)** |
 
-Key takeaway at **600,000 live users on 1 core** (exact apples-to-apples sysctls): switching from `epoll` (R4c) to native `io_uring` (R5) cuts overall **p99 latency by `5.3×`** (`46.69 ms -> 8.78 ms`) and **`POST` write p99 by `3.8×`** (`79.9 ms -> 21.1 ms`), pushing the zero-error 1-core ceiling to **700,000 users (`p99 = 53.14 ms`, `0` errors)** and the official `mload` PASS ceiling to **750,000 users on one single CPU core**.
+Key takeaway at **600,000 live users on 1 core** (exact apples-to-apples sysctls): switching from `epoll` (R4c) to native `io_uring` (R5) cuts overall **p99 latency by `5.3×`** (`46.69 ms -> 8.78 ms`) and **`POST` write p99 by `3.8×`** (`79.9 ms -> 21.1 ms`), pushing the **zero-error 1-core `mload` PASS ceiling to 750,000 users (`25,999 req/s`, `2,209,930` requests, `0` errors, `p99 = 573.10 ms`, `max = 861.8 ms`, `34.10 MiB` peak RAM)** — and holding `0` errors even past the latency saturation boundary at `800,000` users.
 
 ---
 
@@ -62,15 +63,15 @@ Key takeaway at **600,000 live users on 1 core** (exact apples-to-apples sysctls
 
 > **Honest Challenge Boundary:** Official `million-users-challenge` rules (`test/run.sh` and `mload`) require exact RFC 8259 JSON on `/health`, `/feed`, `/posts`, `/posts/:id`, and `/posts/:id/like`. `server_r5.om` keeps all five official endpoints 100% spec-compliant JSON (`42/42 PASS`) and adds a dual-mode `/om/*` lane speaking **`OMFD01`** (`Content-Type: application/x-omega-omfd01`) — streaming raw PostgreSQL binary fields (`u64 id`, `i64 created_us`, `u32 like_count`, length-prefixed UTF-8 `author` and `body`) directly into silicon `gzpack` with zero JSON keys, zero decimal formatting, zero ISO-8601 calendar math, and zero escape scanning.
 
-Head-to-head on **1 CPU core** (`Cpus_allowed_list: 0`, `omega-million-r5-a64` + real PostgreSQL 18.7 `synchronous_commit = on`, driven by pure-OM-2 `bin/bench_wire` at `256` saturated keep-alive connections for `10s`/mode, `50% feed / 40% post / 8% like / 2% create`; receipt `receipts/bench_r5_json_vs_omfd01.json`):
+Head-to-head on **1 CPU core** (`Cpus_allowed_list: 0`, hardened `omega-million-r5-a64` + real PostgreSQL 18.7 `synchronous_commit = on`, driven by pure-OM-2 `bin/bench_wire` at `256` saturated keep-alive connections for `10s`/mode, `50% feed / 40% post / 8% like / 2% create`; receipt `receipts/bench_r5_json_vs_omfd01.json`):
 
 | Wire Mode | 1-Core RPS | 10s Reqs | Errors | Avg Wire Bytes | p50 | p95 | p99 | 1-Core CPU | Peak RAM (`VmHWM`) | vs JSON+gzip |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| **Official JSON + silicon `gzpack`** (`/feed`, `/posts/*`) | 45,615 | 456,150 | **0** | 423 B | 5.35 ms | 8.10 ms | 9.60 ms | 99.92% | 22.10 MiB | `1.000×` (baseline) |
-| **Pure-Omega `OMFD01` raw** (`/om/*`, uncompressed) | 47,176 | 471,763 | **0** | 2,056 B | 5.40 ms | 7.15 ms | 9.15 ms | 100.02% | 23.22 MiB | **`1.034×`** (`+3.4%` RPS) |
-| **Pure-Omega `OMFD01` + silicon `gzpack`** (`/om/*`) | **50,944** | **509,440** | **0** | **368 B** | **4.85 ms** | **6.50 ms** | **8.15 ms** | 100.01% | **22.25 MiB** | **`1.117×`** (**`+11.7%` RPS, `-13.0%` wire bytes, `-15.1%` p99**) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| **Official JSON + silicon `gzpack`** (`/feed`, `/posts/*`) | 43,970 | 439,700 | **0** | 427 B | 6.05 ms | 8.40 ms | 10.45 ms | 99.97% | 22.12 MiB | `1.000×` (baseline) |
+| **Pure-Omega `OMFD01` raw** (`/om/*`, uncompressed) | 45,245 | 452,454 | **0** | 2,051 B | 5.40 ms | 8.15 ms | 9.65 ms | 99.99% | 20.91 MiB | **`1.029×`** (`+2.9%` RPS) |
+| **Pure-Omega `OMFD01` + silicon `gzpack`** (`/om/*`) | **48,358** | **483,586** | **0** | **366 B** | **5.00 ms** | **7.70 ms** | **9.25 ms** | 99.88% | **20.74 MiB** | **`1.100×`** (**`+10.0%` RPS, `-14.3%` wire bytes, `-11.5%` p99**) |
 
-Notice also that **`OMFD01` + silicon `gzpack` (`50,944 req/s`) beats uncompressed `OMFD01` (`47,176 req/s`) by `+8.0%`** even over local loopback, because silicon `gzpack` (`1.27 GB/s`) is fast enough that shrinking kernel TCP copy volume by `5.6×` is a net CPU win.
+Notice also that **`OMFD01` + silicon `gzpack` (`48,358 req/s`) beats uncompressed `OMFD01` (`45,245 req/s`) by `+6.9%`** even over local loopback, because silicon `gzpack` (`1.27 GB/s`) is fast enough that shrinking kernel TCP copy volume by `5.6×` is a net CPU win.
 
 ---
 
@@ -78,8 +79,8 @@ Notice also that **`OMFD01` + silicon `gzpack` (`50,944 req/s`) beats uncompress
 
 - **`omc-epoll/omc.om`**: Self-hosted OM-2 compiler extended with bounds-checked Linux host words for both AArch64 and x86-64: `epcreate`/`epctl`/`epwait`, hardware ARMv8.1 `crc32`, inline silicon `gzpack`, and native Linux `io_uring` (`urinit`, `urpush`, `urwait`).
 - **`om/sha256_hmac.om` + `om/b64url.om` + `om/json_jwt.om`**: FIPS 180-4 SHA-256, RFC 2104 HMAC-SHA256, PBKDF2-HMAC-SHA256, constant-time verify, RFC 8259 JSON parser, and per-request HS256 JWT validation.
-- **`om/pgwire.om` + `om/pg_uring.om`** (and Rung 4 `om/pg_multi.om`): Pure-OM PostgreSQL v3 driver (trust, cleartext, SCRAM-SHA-256) with **8 non-blocking Read lanes** and **4 Group-Commit Write lanes** (`BEGIN...COMMIT` up to 64 writes per WAL `fsync`, replying strictly at `ReadyForQuery` after durable commit), using PG binary wire format for `s2` (`/feed`), `s3` (`/posts/:id`), and `s4` (`POST /posts RETURNING id, created_at`), driven via permanent async `IORING_OP_RECV` and ping-pong double-buffered `IORING_OP_SEND`, with atomic complete-query framing across lanes.
-- **`om/server_r5.om`** (Rung 5 default): Single-syscall-per-tick `io_uring` event loop (`IORING_SETUP_SUBMIT_ALL | IORING_SETUP_SINGLE_ISSUER | IORING_SETUP_DEFER_TASKRUN`) driving async `ACCEPT`, `POLL_ADD`, pooled `RECV`, zero-copy `gzpack`-into-TX-pool `SEND`, `CLOSE`, and `TIMEOUT` idle sweeps across up to `1,048,576` sockets/process, plus dual-mode JSON + `/om/*` `OMFD01` routes.
+- **`om/pgwire.om` + `om/pg_uring.om`** (and Rung 4 `om/pg_multi.om`): Pure-OM PostgreSQL v3 driver (trust, cleartext, SCRAM-SHA-256) with **8 non-blocking Read lanes** and **4 Group-Commit Write lanes** (`BEGIN...COMMIT` up to 64 writes per WAL `fsync`, byte-capped `< 56 KiB`, replying strictly at `ReadyForQuery` after durable commit, with automatic `ROLLBACK` + single-item replay on aborted multi-write batches, a LIFO `512×2 KiB` create-body pool, read+write backpressure, and periodic dead-lane auto-healing), using PG binary wire format for `s2` (`/feed`), `s3` (`/posts/:id`), and `s4` (`POST /posts RETURNING id, created_at`), driven via permanent async `IORING_OP_RECV` and ping-pong double-buffered `IORING_OP_SEND`, with atomic complete-query framing across lanes.
+- **`om/server_r5.om`** (Rung 5 default): Single-syscall-per-tick `io_uring` event loop (`IORING_SETUP_SUBMIT_ALL | IORING_SETUP_SINGLE_ISSUER | IORING_SETUP_DEFER_TASKRUN`) with a 65,536-entry reap-gated software CQE ring driving async `ACCEPT`, `POLL_ADD`, pooled `RECV`, zero-copy `gzpack`-into-TX-pool `SEND` (`2048×8 KiB` fast pool + `32×64 KiB` async large-TX pool with exact `gzpack` Trap-3 bounds guards), `CLOSE`, and `TIMEOUT` idle sweeps across up to `1,048,576` sockets/process, plus dual-mode JSON + `/om/*` `OMFD01` routes.
 - **`om/bench_wire.om`**: Pure-OM-2 `epoll` HTTP/1.1 keep-alive load generator (`19 KiB` static ELF) for reproducible JSON vs `OMFD01` head-to-head benchmarking.
 
 ---
@@ -94,7 +95,7 @@ bash build.sh
 PORT=18800 EXTRA_PORT=18801 bash ../million-users-challenge/test/run.sh .
 
 # Run strict 1-core mload benchmark (requires feed_seed DB and box/setup-app-box.sh sysctls)
-bash scripts/bench_1c.sh ./bin/omega-million 700000 5 55s 30s receipts/bench_r5_1c_700k.json
+bash scripts/bench_1c.sh ./bin/omega-million 750000 5 55s 30s receipts/bench_r5_1c_750k.json
 ```
 
 ## License
