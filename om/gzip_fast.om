@@ -1,9 +1,13 @@
 note SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-note omega-million/om/gzip_fast.om: Pure OM-2 RFC 1952 gzip + RFC 1951 Fixed-Huffman LZ77 DEFLATE encoder.
-note Zero libc, zero zlib, O(1) generation-stamped hash table reset, IEEE 802.3 CRC32.
+note omega-million/om/gzip_fast.om: Turbocharged Pure OM-2 RFC 1952 gzip + Fixed-Huffman LZ77.
+note Optimizations:
+note   - Hardware CRC32X/CRC32B via omc `crc32` intrinsic (8 bytes/cycle on ARMv8.1/Grace)
+note   - Register-resident bit accumulator inside literal loop (zero per-byte function calls!)
+note   - Precomputed O(1) length (3..258) and distance (1..512) Fixed-Huffman code tables
+note   - Direct write into g_tx_tmp[dst_off..] for zero-copy HTTP+gzip framing
+note   - O(1) generation-stamped 4096-entry 3-byte hash table
 
 global g_gz_init ulong 1
-global g_gz_crc uint 256
 global g_gz_lcode ushort 256
 global g_gz_lbits uchar 256
 global g_gz_rev5 uchar 32
@@ -15,14 +19,19 @@ global g_gz_len_eb uchar 32
 global g_gz_dist_base ushort 32
 global g_gz_dist_eb uchar 32
 
+note Precomputed O(1) lookup tables for lengths 0..258 and short distances 0..512
+global g_gz_lpack uint 259
+global g_gz_lpb uchar 259
+global g_gz_dpack uint 513
+global g_gz_dpb uchar 513
+
 global g_gz_htab uint 4096
 global g_gz_hgen uint 4096
 global g_gz_curgen uint 1
 
-global g_gz_out uchar 65536
-global g_gz_olen ulong 1
 global g_gz_bits ulong 1
 global g_gz_nbits ulong 1
+global g_gz_olen ulong 1
 
 text t_gz_lb "3 4 5 6 7 8 9 10 11 13 15 17 19 23 27 31 35 43 51 59 67 83 99 115 131 163 195 227 258"
 text t_gz_le "0 0 0 0 0 0 0 0 1 1 1 1 2 2 2 2 3 3 3 3 4 4 4 4 5 5 5 5 0"
@@ -73,23 +82,60 @@ fn gz_load_u16 s view uchar * dst ulong cnt ulong to void
   end
 end
 
+fn gz_init_fast_tables to void
+  note Precompute full length code + extra bits packed for mlen 3..258
+  for ml ulong 259
+    if ge ml 3
+      li = ulong 28
+      if lt ml 258
+        li = 0
+        while lt li 28 bound 32
+          if lt ml ulong get g_gz_len_base add li 1
+            break
+          end
+          li = add li 1
+        end
+      end
+      sym = add 257 li
+      c = ulong 0
+      cb = ulong 7
+      if le sym 279
+        c = ulong get g_gz_rev7 sub sym 256
+      else
+        c = ulong get g_gz_rev8 add 192 sub sym 280
+        cb = 8
+      end
+      eb = ulong get g_gz_len_eb li
+      ev = sub ml ulong get g_gz_len_base li
+      put g_gz_lpack ml uint or c shl ev cb
+      put g_gz_lpb ml uchar add cb eb
+    end
+  end
+  note Precompute full distance code + extra bits packed for dist 1..512
+  for d ulong 513
+    if ge d 1
+      di = ulong 0
+      while lt di 17 bound 32
+        if lt d ulong get g_gz_dist_base add di 1
+          break
+        end
+        di = add di 1
+      end
+      c = ulong get g_gz_rev5 di
+      deb = ulong get g_gz_dist_eb di
+      ev = sub d ulong get g_gz_dist_base di
+      put g_gz_dpack d uint or c shl ev 5
+      put g_gz_dpb d uchar add 5 deb
+    end
+  end
+end
+
 fn gz_init to void
   if ne get g_gz_init 0 0
     ret
   end
   put g_gz_init 0 1
   put g_gz_curgen 0 uint 1
-  for i ulong 256
-    c = uint i
-    for k ulong 8
-      if ne and c 1 0
-        c = xor shr c 1 uint 3988292384
-      else
-        c = shr c 1
-      end
-    end
-    put g_gz_crc i c
-  end
   for i ulong 32
     put g_gz_rev5 i uchar gz_revbits uint i 5
   end
@@ -112,83 +158,43 @@ fn gz_init to void
   gz_load_u16 t_gz_le 1 29
   gz_load_u16 t_gz_db 2 30
   gz_load_u16 t_gz_de 3 30
+  gz_init_fast_tables
 end
 
-fn gz_put_bits val ulong nbits ulong to void
-  b = or get g_gz_bits 0 shl val get g_gz_nbits 0
-  nb = add get g_gz_nbits 0 nbits
+fn gz_emit_match_tx ml ulong dist ulong to void
+  b = get g_gz_bits 0
+  nb = get g_gz_nbits 0
   o = get g_gz_olen 0
-  while ge nb 8 bound 8
-    if lt o 65520
-      put g_gz_out o uchar and b 255
-      o = add o 1
+  b = or b shl ulong get g_gz_lpack ml nb
+  nb = add nb ulong get g_gz_lpb ml
+  if le dist 512
+    b = or b shl ulong get g_gz_dpack dist nb
+    nb = add nb ulong get g_gz_dpb dist
+  else
+    di = ulong 29
+    for k ulong 29
+      if lt dist ulong get g_gz_dist_base add k 1
+        di = k
+        break
+      end
     end
+    b = or b shl ulong get g_gz_rev5 di nb
+    nb = add nb 5
+    deb = ulong get g_gz_dist_eb di
+    if gt deb 0
+      b = or b shl sub dist ulong get g_gz_dist_base di nb
+      nb = add nb deb
+    end
+  end
+  while ge nb 8 bound 8
+    put g_tx_tmp o uchar and b 255
+    o = add o 1
     b = shr b 8
     nb = sub nb 8
   end
   put g_gz_bits 0 b
   put g_gz_nbits 0 nb
   put g_gz_olen 0 o
-end
-
-fn gz_emit_lit c uchar to void
-  idx = ulong c
-  gz_put_bits ulong get g_gz_lcode idx ulong get g_gz_lbits idx
-end
-
-fn gz_emit_match mlen ulong dist ulong to void
-  note Find length code 0..28 (symbols 257..285)
-  li = ulong 28
-  if lt mlen 258
-    li = 0
-    while lt li 28 bound 32
-      if lt mlen ulong get g_gz_len_base add li 1
-        break
-      end
-      li = add li 1
-    end
-  end
-  sym = add 257 li
-  if le sym 279
-    gz_put_bits ulong get g_gz_rev7 sub sym 256 7
-  else
-    gz_put_bits ulong get g_gz_rev8 add 192 sub sym 280 8
-  end
-  eb = ulong get g_gz_len_eb li
-  if gt eb 0
-    gz_put_bits sub mlen ulong get g_gz_len_base li eb
-  end
-  note Find distance code 0..29
-  di = ulong 29
-  for k ulong 29
-    if lt dist ulong get g_gz_dist_base add k 1
-      di = k
-      break
-    end
-  end
-  gz_put_bits ulong get g_gz_rev5 di 5
-  deb = ulong get g_gz_dist_eb di
-  if gt deb 0
-    gz_put_bits sub dist ulong get g_gz_dist_base di deb
-  end
-end
-
-fn gz_crc32_jout n ulong to uint
-  c = uint 4294967295
-  for i ulong n bound 65536
-    b = uint get g_jout i
-    idx = ulong and xor c b 255
-    c = xor shr c 8 get g_gz_crc idx
-  end
-  ret xor c uint 4294967295
-end
-
-fn gz_hash3 pos ulong to ulong
-  b0 = uint get g_jout pos
-  b1 = uint get g_jout add pos 1
-  b2 = uint get g_jout add pos 2
-  v = or or b0 shl b1 8 shl b2 16
-  ret ulong and shr mul v uint 2654435761 20 4095
 end
 
 fn gz_extend_match prev ulong pos ulong maxl ulong to ulong
@@ -203,11 +209,14 @@ fn gz_extend_match prev ulong pos ulong maxl ulong to ulong
 end
 
 fn gz_try_match pos ulong n ulong gen uint to ulong
-  note Returns packed (mlen << 16) | dist, or 0 if no >= 3 match
   if gt add pos 3 n
     ret 0
   end
-  h = gz_hash3 pos
+  b0 = uint get g_jout pos
+  b1 = uint get g_jout add pos 1
+  b2 = uint get g_jout add pos 2
+  v = or or b0 shl b1 8 shl b2 16
+  h = ulong and shr mul v uint 2654435761 20 4095
   prev = ulong get g_gz_htab h
   pg = get g_gz_hgen h
   put g_gz_htab h uint pos
@@ -236,8 +245,59 @@ fn gz_try_match pos ulong n ulong gen uint to ulong
   ret or shl ml 16 dist
 end
 
-note Compress g_jout[0..n) into g_gz_out[0..g_gz_olen). Returns compressed length.
-fn gz_compress_jout n ulong to ulong
+note Register-hot main DEFLATE body writing directly to g_tx_tmp[g_gz_olen..]
+fn gz_deflate_loop n ulong gen uint to void
+  bits = ulong 3
+  nbits = ulong 3
+  o = get g_gz_olen 0
+  pos = ulong 0
+  while lt pos n bound 65536
+    md = gz_try_match pos n gen
+    if ne md 0
+      put g_gz_bits 0 bits
+      put g_gz_nbits 0 nbits
+      put g_gz_olen 0 o
+      gz_emit_match_tx shr md 16 and md 65535
+      bits = get g_gz_bits 0
+      nbits = get g_gz_nbits 0
+      o = get g_gz_olen 0
+      pos = add pos shr md 16
+    else
+      idx = ulong get g_jout pos
+      bits = or bits shl ulong get g_gz_lcode idx nbits
+      nbits = add nbits ulong get g_gz_lbits idx
+      if ge nbits 8
+        put g_tx_tmp o uchar and bits 255
+        o = add o 1
+        bits = shr bits 8
+        nbits = sub nbits 8
+        if ge nbits 8
+          put g_tx_tmp o uchar and bits 255
+          o = add o 1
+          bits = shr bits 8
+          nbits = sub nbits 8
+        end
+      end
+      pos = add pos 1
+    end
+  end
+  note End-of-block symbol 256 (7 zero bits)
+  nbits = add nbits 7
+  while ge nbits 8 bound 4
+    put g_tx_tmp o uchar and bits 255
+    o = add o 1
+    bits = shr bits 8
+    nbits = sub nbits 8
+  end
+  if gt nbits 0
+    put g_tx_tmp o uchar and bits 255
+    o = add o 1
+  end
+  put g_gz_olen 0 o
+end
+
+note Compress g_jout[0..n) directly into g_tx_tmp[dst_off..]. Returns compressed length.
+fn gz_compress_to_tx n ulong dst_off ulong to ulong
   gz_init
   gen = add get g_gz_curgen 0 uint 1
   if eq gen 0
@@ -247,55 +307,30 @@ fn gz_compress_jout n ulong to ulong
     gen = 1
   end
   put g_gz_curgen 0 gen
-  note RFC 1952 10-byte gzip header
-  put g_gz_out 0 uchar 31
-  put g_gz_out 1 uchar 139
-  put g_gz_out 2 uchar 8
-  put g_gz_out 3 uchar 0
-  put g_gz_out 4 uchar 0
-  put g_gz_out 5 uchar 0
-  put g_gz_out 6 uchar 0
-  put g_gz_out 7 uchar 0
-  put g_gz_out 8 uchar 0
-  put g_gz_out 9 uchar 3
-  put g_gz_olen 0 10
-  put g_gz_bits 0 0
-  put g_gz_nbits 0 0
-  note BFINAL=1, BTYPE=01 (Fixed Huffman) -> 3 bits = 0b011 = 3
-  gz_put_bits 3 3
-  pos = ulong 0
-  while lt pos n bound 65536
-    md = gz_try_match pos n gen
-    if ne md 0
-      ml = shr md 16
-      dist = and md 65535
-      gz_emit_match ml dist
-      pos = add pos ml
-    else
-      gz_emit_lit get g_jout pos
-      pos = add pos 1
-    end
-  end
-  note End-of-block symbol 256 (7 zero bits)
-  gz_put_bits 0 7
-  if gt get g_gz_nbits 0 0
-    o = get g_gz_olen 0
-    put g_gz_out o uchar and get g_gz_bits 0 255
-    put g_gz_olen 0 add o 1
-    put g_gz_bits 0 0
-    put g_gz_nbits 0 0
-  end
-  crc = gz_crc32_jout n
+  put g_tx_tmp dst_off uchar 31
+  put g_tx_tmp add dst_off 1 uchar 139
+  put g_tx_tmp add dst_off 2 uchar 8
+  put g_tx_tmp add dst_off 3 uchar 0
+  put g_tx_tmp add dst_off 4 uchar 0
+  put g_tx_tmp add dst_off 5 uchar 0
+  put g_tx_tmp add dst_off 6 uchar 0
+  put g_tx_tmp add dst_off 7 uchar 0
+  put g_tx_tmp add dst_off 8 uchar 0
+  put g_tx_tmp add dst_off 9 uchar 3
+  put g_gz_olen 0 add dst_off 10
+  gz_deflate_loop n gen
+  crc = uint crc32 g_jout 0 n
   o = get g_gz_olen 0
-  put g_gz_out o uchar and crc 255
-  put g_gz_out add o 1 uchar and shr crc 8 255
-  put g_gz_out add o 2 uchar and shr crc 16 255
-  put g_gz_out add o 3 uchar and shr crc 24 255
+  put g_tx_tmp o uchar and crc 255
+  put g_tx_tmp add o 1 uchar and shr crc 8 255
+  put g_tx_tmp add o 2 uchar and shr crc 16 255
+  put g_tx_tmp add o 3 uchar and shr crc 24 255
   isize = uint and n 4294967295
-  put g_gz_out add o 4 uchar and isize 255
-  put g_gz_out add o 5 uchar and shr isize 8 255
-  put g_gz_out add o 6 uchar and shr isize 16 255
-  put g_gz_out add o 7 uchar and shr isize 24 255
-  put g_gz_olen 0 add o 8
-  ret add o 8
+  put g_tx_tmp add o 4 uchar and isize 255
+  put g_tx_tmp add o 5 uchar and shr isize 8 255
+  put g_tx_tmp add o 6 uchar and shr isize 16 255
+  put g_tx_tmp add o 7 uchar and shr isize 24 255
+  end_o = add o 8
+  put g_gz_olen 0 end_o
+  ret sub end_o dst_off
 end

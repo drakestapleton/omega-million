@@ -13,8 +13,8 @@ if [ ! -x "$OMC" ]; then
 fi
 ARCH="$(uname -m)"
 if [ "$ARCH" = "x86_64" ]; then
-  { printf 'target x86linux\nom2\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/gzip_fast.om" "$HERE/om/pg_async.om" "$HERE/om/server_r2.om"; } | "$OMC" > "$HERE/bin/omega-million"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
 else
-  { printf 'om2\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/gzip_fast.om" "$HERE/om/pg_async.om" "$HERE/om/server_r2.om"; } | "$OMC" > "$HERE/bin/omega-million"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
 fi
 chmod +x "$HERE/bin/omega-million"

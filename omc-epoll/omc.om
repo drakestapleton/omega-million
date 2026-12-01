@@ -3698,6 +3698,21 @@ end
 if eq w 127995955605605
 ret 249
 end
+if eq w 215610520163
+ret 234
+end
+if eq w 118074580695655
+ret 219
+end
+if eq w 127996172792437
+ret 216
+end
+if eq w 114845100831349
+ret 217
+end
+if eq w 127995955606133
+ret 218
+end
 if eq get om2 0 0
 ret 0
 end
@@ -10262,6 +10277,561 @@ hsys 22
 hreturn dst x
 end
 
+note crc32 (234): crc32 A off n -> IEEE 802.3 CRC32 (0..0xFFFFFFFF) using ARMv8.1 CRC32X/CRC32B.
+fn hcrc32 dst ulong x ulong to void
+e = harray x 0
+save
+basearg 0 e
+loadarg 16 1 get a_ar add get a_rb 77 add x 21
+e3 2332033024 0 0 16
+loadarg 1 1 get a_ar add get a_rb 77 add x 22
+emit 708772834
+l8 = get oc 0
+emit 4043317311
+b8 = mbranch 3
+emit 4164977667
+emit 2596490306
+emit 3506446369
+j8 = get oc 0
+emit 335544320
+patch26 j8 l8
+patch19 b8 get oc 0
+l1 = get oc 0
+mimmed 4043309056 31 1 0
+b1 = mbranch 0
+emit 943723523
+emit 449003586
+emit 3506439201
+j1 = get oc 0
+emit 335544320
+patch26 j1 l1
+patch19 b1 get oc 0
+emit 706872288
+hreturn dst x
+end
+
+note gzpack (219): gzpack SRC soff slen DST doff dcap -> RFC 1952 gzip (ARMv8.1 CRC32X + 64-bit LZ77 + RBIT/CLZ Fixed Huffman).
+note Traps 3 if slen > 65534 or dcap < slen + (slen >> 2) + 32.
+fn hgz_body to void
+emit 2852258787
+emit 3532743657
+emit 4070572297
+emit 4160783433
+emit 1384144905
+emit 2013275209
+emit 2852127721
+emit 2852193258
+emit 708772840
+emit 4043317599
+emit 1409286307
+emit 4164977963
+emit 2597014792
+emit 3506446666
+emit 402653179
+emit 3019899050
+emit 943723819
+emit 449528072
+emit 3506439498
+emit 402653180
+emit 707265512
+emit 3510634495
+emit 2432697319
+emit 2856256489
+emit 2852586474
+emit 2436891883
+emit 2827035977
+emit 2827035977
+emit 3943367007
+emit 1426063267
+emit 3531604068
+emit 3531604069
+emit 3531603974
+emit 3506442286
+emit 1385494447
+emit 1923335855
+emit 3942711519
+emit 1409291234
+emit 2432700617
+emit 3942711615
+emit 1409290408
+emit 3093719049
+emit 453999914
+emit 1393917258
+emit 2020243691
+emit 2016049382
+emit 3943039359
+emit 1409290178
+emit 3406495948
+emit 4047511967
+emit 1409290088
+emit 3094046733
+emit 1795752383
+emit 1409289985
+emit 3406168109
+emit 4043573695
+emit 1409286217
+emit 3531612237
+emit 3531604105
+emit 2332753936
+emit 2332426257
+emit 2432704810
+emit 3943498079
+emit 1409286504
+emit 4167657994
+emit 4167658030
+emit 3389915466
+emit 3036676202
+emit 2432704809
+emit 402653176
+emit 3670016330
+emit 3670020426
+emit 2336886057
+emit 335544329
+emit 3943498047
+emit 1409286370
+emit 946432522
+emit 946432558
+emit 1796079967
+emit 1409286241
+emit 2432697641
+emit 402653177
+emit 4043573567
+emit 1409286401
+emit 1384126634
+emit 1522532682
+emit 1394113866
+emit 2596610378
+emit 2852782212
+emit 2432704677
+emit 335544362
+emit 4043319615
+emit 1409286408
+emit 1358956842
+emit 1522532682
+emit 1394179402
+emit 2596610378
+emit 2852782212
+emit 2432703653
+emit 335544353
+emit 1358957866
+emit 1522536779
+emit 1384121325
+emit 1259012523
+emit 1358956909
+emit 449652046
+emit 301991374
+emit 1394505072
+emit 285472272
+emit 185467408
+emit 1896111647
+emit 1409286408
+emit 1359217166
+emit 1522532814
+emit 1394179534
+emit 2596610510
+emit 2853044356
+emit 2432703653
+emit 335544327
+emit 1359045134
+emit 1522532814
+emit 1394113998
+emit 2596610510
+emit 2853044356
+emit 2432704677
+emit 1384120366
+emit 449651150
+emit 1358955982
+emit 168689994
+emit 2596610378
+emit 2852782212
+emit 2332885157
+emit 4043342015
+emit 1409286275
+emit 3087025220
+emit 3546348676
+emit 3506471077
+emit 4043313567
+emit 1409286408
+emit 1358955914
+emit 1522532682
+emit 1394310474
+emit 2596610378
+emit 2852782212
+emit 2432701605
+emit 335544341
+emit 1358955914
+emit 1522536779
+emit 1384121325
+emit 1259012523
+emit 1358955885
+emit 449652046
+emit 301990350
+emit 185271758
+emit 1522532814
+emit 1394310606
+emit 2596610510
+emit 2853044356
+emit 2432701605
+emit 1384120366
+emit 449651150
+emit 1358955982
+emit 168689994
+emit 2596610378
+emit 2852782212
+emit 2332885157
+emit 4043342015
+emit 1409286275
+emit 3087025220
+emit 3546348676
+emit 3506471077
+emit 2332623046
+emit 402653048
+emit 946235401
+emit 1895972159
+emit 1409286408
+emit 285262122
+emit 1522532682
+emit 1394113866
+emit 2596610378
+emit 2852782212
+emit 2432704677
+emit 335544327
+emit 285475114
+emit 1522532682
+emit 1394048330
+emit 2596610378
+emit 2852782212
+emit 2432705701
+emit 4043342015
+emit 1409286275
+emit 3087025220
+emit 3546348676
+emit 3506471077
+emit 2432697542
+emit 402653025
+emit 2432703653
+emit 4043317439
+emit 1409286307
+emit 939529284
+emit 3544775812
+emit 3506446501
+emit 402653179
+emit 3019898949
+emit 939529284
+emit 3087025224
+emit 3087025217
+emit 2436892671
+emit 3405971520
+end
+
+fn hgzpack dst ulong x ulong to void
+e = harray x 0
+put a_ar add get a_rb 77 add x 23 e
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+e = harray x 1
+put a_ar add get a_rb 77 add x 26 e
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+save
+basearg 0 get a_ar add get a_rb 77 add x 23
+loadarg 16 1 get a_ar add get a_rb 77 add x 24
+e3 2332033024 0 0 16
+loadarg 1 1 get a_ar add get a_rb 77 add x 25
+basearg 2 get a_ar add get a_rb 77 add x 26
+loadarg 16 1 get a_ar add get a_rb 77 add x 27
+e3 2332033024 2 2 16
+loadarg 3 1 get a_ar add get a_rb 77 add x 28
+matconst 16 65534
+e3 3942645760 31 1 16
+trapc 8 3
+emit 3544382512
+e3 2332033024 16 1 16
+mimmed 2432696320 16 16 32
+e3 3942645760 31 3 16
+trapc 3 3
+hgz_body
+hreturn dst x
+end
+
+fn hurinit_body to void
+emit 3506570239
+emit 2835382271
+emit 2835447807
+emit 2835513343
+emit 2835578879
+emit 2835644415
+emit 2835709951
+emit 2835775487
+emit 2835841023
+emit 3103788010
+emit 2432697313
+emit 3531617576
+emit 3556769793
+emit 3086486496
+emit 2852127723
+emit 3107980268
+emit 3107981293
+emit 3107985390
+emit 3107996655
+emit 3108005872
+emit 2332821999
+emit 2332889616
+emit 905969774
+emit 3943629343
+emit 2593096207
+emit 3531603968
+emit 2853110753
+emit 3531604066
+emit 3532652579
+emit 2852848612
+emit 3531603973
+emit 3531611080
+emit 3556769793
+emit 2973760543
+emit 1409288360
+emit 2852127718
+emit 2852520935
+emit 922747278
+emit 3531603968
+emit 2853176289
+emit 3531604066
+emit 3532652579
+emit 2852848612
+emit 3533766661
+emit 3531611080
+emit 3556769793
+emit 2973760543
+emit 1409287944
+emit 2852127719
+emit 3531603968
+emit 3548046721
+emit 3531604066
+emit 3532652579
+emit 2852848612
+emit 3533832197
+emit 3531611080
+emit 3556769793
+emit 2973760543
+emit 1409287592
+emit 2852127722
+emit 4177527083
+emit 3107990496
+emit 2332033216
+emit 4177528096
+emit 3107991520
+emit 2332033216
+emit 4177529120
+emit 3107992544
+emit 3093326016
+emit 4177530144
+emit 3107996640
+emit 2332033217
+emit 4177531169
+emit 3107982306
+emit 931135714
+emit 3531603968
+emit 3943432223
+emit 1409286274
+emit 3089135648
+emit 2432697344
+emit 402653180
+emit 4177532202
+emit 3108000736
+emit 2332033248
+emit 4177533216
+emit 3108001760
+emit 2332033248
+emit 4177534240
+emit 3108002784
+emit 3093326048
+emit 4177535264
+emit 3108005856
+emit 2332033248
+emit 4177536288
+emit 4177537343
+emit 4177538348
+emit 4177539373
+emit 4177540390
+emit 4177541423
+emit 3548046720
+emit 4177542432
+emit 2852848608
+emit 335544326
+emit 2852127724
+emit 2852848608
+emit 3531605800
+emit 3556769793
+emit 2852914144
+emit 2432828415
+end
+note hurinit_body: 109 instructions (436 bytes)
+
+fn hurpush_body to void
+emit 4181722119
+emit 2296380648
+emit 4181723145
+emit 3107979562
+emit 4181732363
+emit 1258815820
+emit 1795883423
+emit 1409286882
+emit 4181724172
+emit 2316042573
+emit 4181726222
+emit 2332891598
+emit 2835381727
+emit 2835447263
+emit 2835512799
+emit 2835578335
+emit 956301761
+emit 3103786434
+emit 3019898980
+emit 4177529283
+emit 3103791556
+emit 3103792581
+emit 4177531334
+emit 285214026
+emit 2292186410
+emit 4181731343
+emit 2432697839
+emit 4177537039
+emit 3531603968
+emit 335544322
+emit 2457862144
+end
+note hurpush_body: 31 instructions (124 bytes)
+
+fn hurwait_body to void
+emit 4181731617
+emit 4177537343
+emit 2852782112
+emit 3019899232
+emit 4181721376
+emit 2852783074
+emit 3531604003
+emit 3531603972
+emit 3531603973
+emit 3531617608
+emit 3556769793
+emit 3069706336
+emit 2969571359
+emit 1409286785
+emit 4181727533
+emit 3107979694
+emit 4181728559
+emit 2296380911
+emit 4181729584
+emit 4181730609
+emit 3531603968
+emit 1796145631
+emit 1409286464
+emit 3943432223
+emit 1409286402
+emit 2316304833
+emit 2332103201
+emit 2839546914
+emit 2827029858
+emit 285214158
+emit 2432697344
+emit 402653174
+emit 2292186542
+end
+note hurwait_body: 33 instructions (132 bytes)
+
+
+note urinit (216): urinit R roff rlen entries flags -> Linux io_uring_setup + ring mmap (ARM64).
+fn hurinit dst ulong x ulong to void
+e = harray x 1
+harg x 2 4
+harg x 3 4
+save
+basearg 9 e
+loadarg 16 1 get a_ar add get a_rb 77 add x 21
+e3 2332033024 9 9 16
+loadarg 16 1 get a_ar add get a_rb 77 add x 22
+matconst 17 128
+e3 3942645760 31 16 17
+trapc 3 3
+hload x 2 0
+hload x 3 10
+hurinit_body
+hreturn dst x
+end
+
+note urpush (217): urpush R roff rlen op fd B boff blen flags udata -> zero-syscall SQE push (ARM64).
+fn hurpush dst ulong x ulong to void
+e = harray x 1
+put a_ar add get a_rb 77 add x 23 e
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 2 4
+harg x 3 8
+e = harray x 1
+put a_ar add get a_rb 77 add x 26 e
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+harg x 4 4
+harg x 5 5
+save
+basearg 0 get a_ar add get a_rb 77 add x 23
+loadarg 16 1 get a_ar add get a_rb 77 add x 24
+e3 2332033024 0 0 16
+loadarg 16 1 get a_ar add get a_rb 77 add x 25
+matconst 17 128
+e3 3942645760 31 16 17
+trapc 3 3
+hload x 2 1
+hload x 3 2
+basearg 3 get a_ar add get a_rb 77 add x 26
+loadarg 16 1 get a_ar add get a_rb 77 add x 27
+e3 2332033024 3 3 16
+loadarg 4 1 get a_ar add get a_rb 77 add x 28
+hload x 4 5
+hload x 5 6
+hurpush_body
+hreturn dst x
+end
+
+note urwait (218): urwait R roff rlen min_c OUT ooff olen -> single-syscall io_uring_enter + CQE reap (ARM64).
+fn hurwait dst ulong x ulong to void
+e = harray x 1
+put a_ar add get a_rb 77 add x 23 e
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 2 4
+e = harray x 1
+put a_ar add get a_rb 77 add x 26 e
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+save
+basearg 9 get a_ar add get a_rb 77 add x 23
+loadarg 16 1 get a_ar add get a_rb 77 add x 24
+e3 2332033024 9 9 16
+loadarg 16 1 get a_ar add get a_rb 77 add x 25
+matconst 17 128
+e3 3942645760 31 16 17
+trapc 3 3
+hload x 2 10
+basearg 11 get a_ar add get a_rb 77 add x 26
+loadarg 16 1 get a_ar add get a_rb 77 add x 27
+e3 2332033024 11 11 16
+loadarg 12 1 get a_ar add get a_rb 77 add x 28
+mimmed 4043309056 31 12 0
+trapc 0 3
+matconst 16 15
+e3 2315255808 17 12 16
+mimmed 4043309056 31 17 0
+trapc 1 3
+matconst 16 65536
+e3 3942645760 31 12 16
+trapc 8 3
+emit 3544513932
+hurwait_body
+hreturn dst x
+end
+
+
 note sendmsg (222) has one checked iovec and no ancillary data; sendfd (245) and recvfd (246) carry one SCM_RIGHTS fd on a private stack buffer with zero exposed kernel pointers.
 note Arm ARM STR unsigned offset: imm12 scaled by 8, Rn=SP; private msghdr then iovec (and cmsghdr for sendfd/recvfd).
 fn hsendmsg c ulong dst ulong x ulong to void
@@ -12232,6 +12802,26 @@ if eq c 249
 hepwait dst x
 ret
 end
+if eq c 234
+hcrc32 dst x
+ret
+end
+if eq c 219
+hgzpack dst x
+ret
+end
+if eq c 216
+hurinit dst x
+ret
+end
+if eq c 217
+hurpush dst x
+ret
+end
+if eq c 218
+hurwait dst x
+ret
+end
 if or or eq c 222 eq c 245 eq c 246
 hsendmsg c dst x
 ret
@@ -13002,7 +13592,7 @@ if or or and ge c 228 le c 232 or eq c 233 eq c 235 and ge c 236 le c 243
 hostval c dst
 ret
 end
-if and ge c 245 le c 249
+if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 249
 hostval c dst
 ret
 end
@@ -21313,6 +21903,455 @@ xpatch again loop
 xpatch done get oc 0
 xhdone dst x 0
 end
+fn xhcrc32 dst ulong x ulong to void
+e = harray x 0
+xhbegin
+xhb 6 e get a_ar add get a_rb 77 add x 21
+xhs 2 get a_ar add get a_rb 77 add x 22
+ximm 0 4294967295
+ximm 8 3988292384
+olp = get oc 0
+xrr 133 2 2
+odone = xbranch 0
+xhraw 1 6 0 1
+xhadd 6 1
+xrr 49 0 1
+ximm 9 8
+ilp = get oc 0
+xrr 137 10 0
+ximm 1 1
+xrr 33 10 1
+xb 72 193 232
+emitb 1
+xrr 133 10 10
+skip = xbranch 0
+xrr 49 0 8
+xpatch skip get oc 0
+xhsub 9 1
+xrr 133 9 9
+iback = xbranch 1
+xpatch iback ilp
+xhsub 2 1
+oback = xbranch 14
+xpatch oback olp
+xpatch odone get oc 0
+ximm 1 4294967295
+xrr 49 0 1
+xhdone dst x 0
+end
+fn xhgzpack dst ulong x ulong to void
+e = harray x 0
+put a_ar add get a_rb 77 add x 23 e
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+e = harray x 1
+put a_ar add get a_rb 77 add x 26 e
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+xhbegin
+xhb 6 a_g 77 add x 23 a_g 77 add x 24
+xhs 2 a_g 77 add x 25
+xhb 7 a_g 77 add x 26 a_g 77 add x 27
+xhs 10 a_g 77 add x 28
+xhcmp 2 65534
+xtrap 8 3
+xrr 137 11 2
+xhadd 11 32
+xrr 57 10 11
+xtrap 3 3
+ximm 0 559903
+xmem 137 0 7 0
+ximm 0 768
+xhput 0 7 8 2
+ximm 0 1
+xhput 0 7 10 1
+xhput 2 7 11 2
+xrr 137 0 2
+ximm 1 65535
+xrr 49 0 1
+xhput 0 7 13 2
+xrr 137 12 7
+xhadd 12 15
+xrr 137 13 6
+xrr 137 14 2
+ximm 0 4294967295
+ximm 8 3988292384
+olp = get oc 0
+xrr 133 14 14
+odone = xbranch 0
+xhraw 1 13 0 1
+xhput 1 12 0 1
+xhadd 13 1
+xhadd 12 1
+xrr 49 0 1
+ximm 9 8
+ilp = get oc 0
+xrr 137 10 0
+ximm 1 1
+xrr 33 10 1
+xb 72 193 232
+emitb 1
+xrr 133 10 10
+skip = xbranch 0
+xrr 49 0 8
+xpatch skip get oc 0
+xhsub 9 1
+xrr 133 9 9
+iback = xbranch 1
+xpatch iback ilp
+xhsub 14 1
+oback = xbranch 14
+xpatch oback olp
+xpatch odone get oc 0
+ximm 1 4294967295
+xrr 49 0 1
+xhput 0 12 0 4
+xhput 2 12 4 4
+xrr 137 0 2
+xhadd 0 23
+xhdone dst x 0
+end
+
+
+fn xhurinit_body to void
+xb 72 129 236
+xb 128 0 0
+xb 0 49 192
+xb 185 16 0
+xb 0 0 72
+xb 137 68 204
+xb 248 255 201
+xb 117 247 68
+xb 137 108 36
+xb 8 72 137
+xb 230 184 169
+xb 1 0 0
+xb 15 5 72
+xb 133 192 15
+xb 136 169 1
+xb 0 0 73
+xb 137 197 68
+xb 139 52 36
+xb 68 139 68
+xb 36 4 68
+xb 139 76 36
+xb 20 139 116
+xb 36 64 74
+xb 141 52 182
+xb 139 124 36
+xb 100 76 137
+xb 192 72 193
+xb 224 4 72
+xb 1 199 65
+xb 247 193 1
+xb 0 0 0
+xb 116 7 72
+xb 57 247 72
+xb 15 71 247
+xb 65 80 65
+xb 81 86 87
+xb 49 255 186
+xb 3 0 0
+xb 0 65 186
+xb 1 128 0
+xb 0 77 137
+xb 232 69 49
+xb 201 184 9
+xb 0 0 0
+xb 15 5 72
+xb 61 1 240
+xb 255 255 15
+xb 135 50 1
+xb 0 0 80
+xb 76 139 76
+xb 36 24 65
+xb 247 193 1
+xb 0 0 0
+xb 117 46 49
+xb 255 72 139
+xb 116 36 8
+xb 186 3 0
+xb 0 0 65
+xb 186 1 128
+xb 0 0 77
+xb 137 232 65
+xb 185 0 0
+xb 0 8 184
+xb 9 0 0
+xb 0 15 5
+xb 72 61 1
+xb 240 255 255
+xb 15 135 241
+xb 0 0 0
+xb 80 49 255
+xb 76 137 246
+xb 72 193 230
+xb 6 186 3
+xb 0 0 0
+xb 65 186 1
+xb 128 0 0
+xb 77 137 232
+xb 65 185 0
+xb 0 0 16
+xb 184 9 0
+xb 0 0 15
+xb 5 72 61
+xb 1 240 255
+xb 255 15 135
+xb 188 0 0
+xb 0 65 89
+xb 65 88 89
+xb 65 90 89
+xb 65 91 77
+xb 137 44 36
+xb 139 76 36
+xb 40 76 1
+xb 193 73 137
+xb 76 36 8
+xb 139 76 36
+xb 44 76 1
+xb 193 73 137
+xb 76 36 16
+xb 139 76 36
+xb 48 65 139
+xb 12 8 73
+xb 137 76 36
+xb 24 139 76
+xb 36 64 76
+xb 1 193 73
+xb 137 76 36
+xb 32 247 68
+xb 36 8 0
+xb 0 1 0
+xb 117 15 49
+xb 210 76 57
+xb 242 115 8
+xb 137 20 145
+xb 72 255 194
+xb 235 243 73
+xb 137 68 36
+xb 40 139 76
+xb 36 80 76
+xb 1 201 73
+xb 137 76 36
+xb 48 139 76
+xb 36 84 76
+xb 1 201 73
+xb 137 76 36
+xb 56 139 76
+xb 36 88 65
+xb 139 12 9
+xb 73 137 76
+xb 36 64 139
+xb 76 36 100
+xb 76 1 201
+xb 73 137 76
+xb 36 72 73
+xb 199 68 36
+xb 80 0 0
+xb 0 0 77
+xb 137 116 36
+xb 88 77 137
+xb 92 36 96
+xb 77 137 68
+xb 36 104 77
+xb 137 84 36
+xb 112 76 137
+xb 241 72 193
+xb 225 6 73
+xb 137 76 36
+xb 120 76 137
+xb 232 235 28
+xb 72 131 196
+xb 8 72 131
+xb 196 8 72
+xb 131 196 32
+xb 73 137 198
+xb 76 137 239
+xb 184 3 0
+xb 0 0 15
+xb 5 76 137
+xb 240 72 129
+xb 196 128 0
+emitb 0
+emitb 0
+end
+note xhurinit_body: 479 bytes
+
+fn xhurpush_body to void
+xb 73 139 76
+xb 36 8 139
+xb 1 77 139
+xb 92 36 16
+xb 69 139 43
+xb 68 137 233
+xb 41 193 73
+xb 59 76 36
+xb 88 115 93
+xb 77 137 238
+xb 77 35 116
+xb 36 24 73
+xb 193 230 6
+xb 77 3 116
+xb 36 40 49
+xb 192 73 137
+xb 6 73 137
+xb 70 8 73
+xb 137 70 16
+xb 73 137 70
+xb 24 73 137
+xb 70 32 73
+xb 137 70 40
+xb 73 137 70
+xb 48 73 137
+xb 70 56 65
+xb 136 62 65
+xb 137 118 4
+xb 77 133 192
+xb 116 8 73
+xb 137 86 16
+xb 69 137 70
+xb 24 69 137
+xb 78 28 77
+xb 137 86 32
+xb 65 255 197
+xb 69 137 43
+xb 73 255 68
+xb 36 80 49
+xb 192 235 7
+xb 72 199 192
+xb 255 255 255
+emitb 255
+end
+note xhurpush_body: 127 bytes
+
+fn xhurwait_body to void
+xb 73 139 116
+xb 36 80 73
+xb 199 68 36
+xb 80 0 0
+xb 0 0 72
+xb 137 240 76
+xb 9 232 116
+xb 41 65 80
+xb 73 139 60
+xb 36 76 137
+xb 234 65 186
+xb 1 0 0
+xb 0 69 49
+xb 192 69 49
+xb 201 184 170
+xb 1 0 0
+xb 15 5 65
+xb 88 72 133
+xb 192 121 6
+xb 72 131 248
+xb 252 117 78
+xb 77 139 76
+xb 36 48 65
+xb 139 9 77
+xb 139 84 36
+xb 56 69 139
+xb 18 77 139
+xb 92 36 64
+xb 73 139 116
+xb 36 72 49
+xb 192 68 57
+xb 209 116 42
+xb 76 57 192
+xb 115 37 72
+xb 137 202 76
+xb 33 218 72
+xb 193 226 4
+xb 72 139 60
+xb 22 73 137
+xb 62 72 139
+xb 124 22 8
+xb 73 137 126
+xb 8 73 131
+xb 198 16 255
+xb 193 72 255
+xb 192 235 209
+xb 65 137 9
+end
+note xhurwait_body: 141 bytes
+
+
+fn xhurinit dst ulong x ulong to void
+e = harray x 1
+harg x 2 4
+harg x 3 4
+xhbegin
+xhb 12 e get a_ar add get a_rb 77 add x 21
+xhs 10 get a_ar add get a_rb 77 add x 22
+xhcmp 10 128
+xtrap 3 3
+xha x 2 7
+xha x 3 13
+xhurinit_body
+xhdone dst x 0
+end
+
+fn xhurpush dst ulong x ulong to void
+e = harray x 1
+put a_ar add get a_rb 77 add x 23 e
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 2 4
+harg x 3 8
+e = harray x 1
+put a_ar add get a_rb 77 add x 26 e
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+harg x 4 4
+harg x 5 5
+xhbegin
+xhb 12 a_g 77 add x 23 a_g 77 add x 24
+xhs 10 a_g 77 add x 25
+xhcmp 10 128
+xtrap 3 3
+xha x 2 7
+xha x 3 6
+xhb 2 a_g 77 add x 26 a_g 77 add x 27
+xhs 8 a_g 77 add x 28
+xha x 4 9
+xha x 5 10
+xhurpush_body
+xhdone dst x 0
+end
+
+fn xhurwait dst ulong x ulong to void
+e = harray x 1
+put a_ar add get a_rb 77 add x 23 e
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 2 4
+e = harray x 1
+put a_ar add get a_rb 77 add x 26 e
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+xhbegin
+xhb 12 a_g 77 add x 23 a_g 77 add x 24
+xhs 10 a_g 77 add x 25
+xhcmp 10 128
+xtrap 3 3
+xha x 2 13
+xhb 14 a_g 77 add x 26 a_g 77 add x 27
+xhs 8 a_g 77 add x 28
+xrr 133 8 8
+xtrap 0 3
+xhcmp 8 65536
+xtrap 8 3
+xrr 137 0 8
+ximm 1 15
+xrr 33 0 1
+xrr 133 0 0
+xtrap 1 3
+xb 73 193 232
+emitb 4
+xhurwait_body
+xhdone dst x 0
+end
 fn xhargs c ulong dst ulong x ulong to void
 put hostargs 0 1
 if or eq c 121 eq c 136
@@ -22671,6 +23710,26 @@ ret
 end
 if eq c 249
 xhepwait dst x
+ret
+end
+if eq c 234
+xhcrc32 dst x
+ret
+end
+if eq c 219
+xhgzpack dst x
+ret
+end
+if eq c 216
+xhurinit dst x
+ret
+end
+if eq c 217
+xhurpush dst x
+ret
+end
+if eq c 218
+xhurwait dst x
 ret
 end
 if and ge c 167 le c 177

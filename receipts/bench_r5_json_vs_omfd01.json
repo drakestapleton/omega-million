@@ -1,0 +1,63 @@
+{
+  "scope": "SAME_HOST_SPARK_BENCH",
+  "server": "omega-million-r5-a64 (native io_uring + silicon gzpack + 8R/4W binary PG + group-commit)",
+  "client": "bin/bench_wire (pure OM-2 epoll keep-alive generator, 256 conns, 10s/mode, 50% feed / 40% post / 8% like / 2% create)",
+  "server_cpus_allowed_list": "0",
+  "pg_synchronous_commit": "on",
+  "results": [
+    {
+      "mode": 0,
+      "conns": 256,
+      "dur_ms": 10000,
+      "reqs": 456150,
+      "errs": 0,
+      "rps": 45615,
+      "bytes": 193139651,
+      "avg_bytes": 423,
+      "p50_us": 5350,
+      "p95_us": 8100,
+      "p99_us": 9600,
+      "name": "json_gzip",
+      "desc": "RFC 8259 JSON + silicon gzpack (official challenge endpoints)",
+      "server_cpu_pct": 99.92,
+      "server_vmhwm": "22632 kB"
+    },
+    {
+      "mode": 1,
+      "conns": 256,
+      "dur_ms": 10000,
+      "reqs": 509440,
+      "errs": 0,
+      "rps": 50944,
+      "bytes": 187563067,
+      "avg_bytes": 368,
+      "p50_us": 4850,
+      "p95_us": 6500,
+      "p99_us": 8150,
+      "name": "omfd01_gzip",
+      "desc": "Pure-Omega OMFD01 binary wire + silicon gzpack (/om/*)",
+      "server_cpu_pct": 100.01,
+      "server_vmhwm": "22788 kB"
+    },
+    {
+      "mode": 2,
+      "conns": 256,
+      "dur_ms": 10000,
+      "reqs": 471763,
+      "errs": 0,
+      "rps": 47176,
+      "bytes": 970175324,
+      "avg_bytes": 2056,
+      "p50_us": 5400,
+      "p95_us": 7150,
+      "p99_us": 9150,
+      "name": "omfd01_raw",
+      "desc": "Pure-Omega OMFD01 binary wire uncompressed (/om/*)",
+      "server_cpu_pct": 100.02,
+      "server_vmhwm": "23776 kB"
+    }
+  ],
+  "speedup_omfd01_gzip_vs_json_gzip": 1.117,
+  "speedup_omfd01_raw_vs_json_gzip": 1.034,
+  "wire_byte_reduction_omfd01_gzip_pct": 13.0
+}

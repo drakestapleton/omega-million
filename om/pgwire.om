@@ -74,6 +74,10 @@ text t_s4_n "s4"
 text t_s4_q "INSERT INTO posts (user_id, body) VALUES ($1, $2) RETURNING id, created_at"
 text t_s5_n "s5"
 text t_s5_q "INSERT INTO likes (user_id, post_id) VALUES ($1, $2) ON CONFLICT (user_id, post_id) DO NOTHING"
+text t_sb_n "sb"
+text t_sb_q "BEGIN"
+text t_sc_n "sc"
+text t_sc_q "COMMIT"
 
 text t_jo_id "{\"id\":"
 text t_jo_body ",\"body\":"
@@ -681,6 +685,8 @@ fn pg_prepare_all to bool
   pg_add_parse t_s3_n t_s3_q
   pg_add_parse t_s4_n t_s4_q
   pg_add_parse t_s5_n t_s5_q
+  pg_add_parse t_sb_n t_sb_q
+  pg_add_parse t_sc_n t_sc_q
   ptx_u8 uchar 83
   ptx_be32 4
   if not pg_send_all

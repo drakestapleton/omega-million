@@ -9,7 +9,7 @@ note   - Nonblocking pipelined dual-lane PG v3 wire client (Read lane batched un
 note     Write lane pipelined with per-write Sync, answered strictly on ReadyForQuery commit)
 note   - Pure OM-2 RFC 1952 gzip + Fixed-Huffman LZ77 compression (OMEGA_GZIP=1 default)
 
-const R2_MAX_CONNS ulong 131072
+const R2_MAX_CONNS ulong 1048576
 const R2_POOL ulong 512
 const R2_RBUF_SZ ulong 20480
 const R2_WBUF_SZ ulong 16384
@@ -23,20 +23,21 @@ global g_port1 ulong 1
 global g_port2 ulong 1
 global g_workers ulong 1
 global g_gzip_on ulong 1
+global g_nopin ulong 1
 global g_lfd1 int 1
 global g_lfd2 int 1
 global g_saddr uchar 16
 global g_one uchar 4
 global g_epev uchar 8192
 
-note Compact per-connection state (16 bytes/user when idle -> 2 MiB for 131,072 users!)
-global g_cfd int 131072
-global g_cst uchar 131072
-global g_cflg uchar 131072
-global g_cbuf ushort 131072
-global g_cgen uint 131072
-global g_clast uint 131072
-global g_cfree uint 131072
+note Compact per-connection state (20 bytes/slot -> 20 MiB virtual for 1,048,576 users in 1 process!)
+global g_cfd int 1048576
+global g_cst uchar 1048576
+global g_cflg uchar 1048576
+global g_cbuf ushort 1048576
+global g_cgen uint 1048576
+global g_clast uint 1048576
+global g_cfree uint 1048576
 global g_cftop ulong 1
 global g_nconns ulong 1
 global g_sweep_cur ulong 1
@@ -71,6 +72,7 @@ text t_env_p1 "PORT="
 text t_env_p2 "EXTRA_PORT="
 text t_env_wk "WORKERS="
 text t_env_gz "OMEGA_GZIP="
+text t_env_np "OMEGA_NOPIN="
 text t_def_jwt "million-users-challenge"
 text t_def_user "postgres"
 text t_def_db "feed"
@@ -349,7 +351,7 @@ fn init_defaults to void
 end
 
 fn init_worker_tables to void
-  for i ulong R2_MAX_CONNS bound 131072
+  for i ulong R2_MAX_CONNS bound 1048576
     put g_cfd i int -1
     put g_cst i uchar 0
     put g_cflg i uchar 0
@@ -420,6 +422,11 @@ fn load_env to void
         pl = len t_env_gz
         v = parse_u64_env pl sub un pl
         put g_gzip_on 0 v
+      end
+      if env_starts t_env_np un
+        pl = len t_env_np
+        v = parse_u64_env pl sub un pl
+        put g_nopin 0 v
       end
     end
   end
@@ -1351,6 +1358,9 @@ fn r2_bind_port port ulong to int
 end
 
 fn r2_pin_cpu wid ulong to void
+  if ne get g_nopin 0 0
+    ret
+  end
   mask = new uchar 16 0
   cpu = rem wid 64
   by = div cpu 8
