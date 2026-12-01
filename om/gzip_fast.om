@@ -32,6 +32,7 @@ global g_gz_curgen uint 1
 global g_gz_bits ulong 1
 global g_gz_nbits ulong 1
 global g_gz_olen ulong 1
+global g_tx_tmp uchar 65536
 
 text t_gz_lb "3 4 5 6 7 8 9 10 11 13 15 17 19 23 27 31 35 43 51 59 67 83 99 115 131 163 195 227 258"
 text t_gz_le "0 0 0 0 0 0 0 0 1 1 1 1 2 2 2 2 3 3 3 3 4 4 4 4 5 5 5 5 0"
@@ -212,10 +213,9 @@ fn gz_try_match pos ulong n ulong gen uint to ulong
   if gt add pos 3 n
     ret 0
   end
-  b0 = uint get g_jout pos
-  b1 = uint get g_jout add pos 1
-  b2 = uint get g_jout add pos 2
-  v = or or b0 shl b1 8 shl b2 16
+  v = uint get g_jout pos
+  v = or v shl uint get g_jout add pos 1 8
+  v = or v shl uint get g_jout add pos 2 16
   h = ulong and shr mul v uint 2654435761 20 4095
   prev = ulong get g_gz_htab h
   pg = get g_gz_hgen h

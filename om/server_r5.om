@@ -78,9 +78,8 @@ global g_def_q uint 65536
 global g_def_head ulong 1
 global g_def_tail ulong 1
 
-note Scratch buffers for parsing / rare >8KiB fallback
+note Scratch buffers for parsing / rare >8KiB fallback (g_tx_tmp declared in gzip_fast.om)
 global g_rx_tmp uchar 20480
-global g_tx_tmp uchar 65536
 global g_hdr_tmp uchar 160
 global g_hdr_len ulong 1
 
@@ -807,6 +806,28 @@ fn r5_emit_lpool_raw slot ulong gen ulong lidx ulong blen ulong to void
   ur_push_cli_lsend slot gen get g_cfd slot lidx lbase tot
 end
 
+fn r5_gz_fallback_lpool lbase ulong blen ulong to ulong
+  gl2 = gz_compress_to_tx blen R5_HDR_PAD
+  if and gt gl2 0 lt gl2 blen
+    for gi ulong gl2 bound 65536
+      put g_ltxpool add lbase gi get g_tx_tmp add R5_HDR_PAD gi
+    end
+    ret gl2
+  end
+  ret 0
+end
+
+fn r5_gz_fallback_pool tbase ulong blen ulong to ulong
+  gl2 = gz_compress_to_tx blen R5_HDR_PAD
+  if and gt gl2 0 lt gl2 blen
+    for gi ulong gl2 bound 8192
+      put g_txpool add tbase gi get g_tx_tmp add R5_HDR_PAD gi
+    end
+    ret gl2
+  end
+  ret 0
+end
+
 note Async 64 KiB Large-TX Pool reply (zero blocking send(), full pipelining via r5_on_send_done!)
 fn r5_reply_large_async slot ulong gen ulong status ulong to bool
   lidx = ltx_alloc
@@ -819,10 +840,17 @@ fn r5_reply_large_async slot ulong gen ulong status ulong to bool
   if eq get g_gzip_on 0 1
     if ne and flg 2 0
       if and ge blen 128 le blen 52200
-        gl = gzpack g_jout 0 blen g_ltxpool add mul lidx R5_LTX_SZ R5_HDR_PAD sub R5_LTX_SZ R5_HDR_PAD
+        lbase = add mul lidx R5_LTX_SZ R5_HDR_PAD
+        gl = gzpack g_jout 0 blen g_ltxpool lbase sub R5_LTX_SZ R5_HDR_PAD
         if and gt gl 0 lt ulong gl blen
           use_gz = 1
           blen = ulong gl
+        else
+          gl2 = r5_gz_fallback_lpool lbase blen
+          if gt gl2 0
+            use_gz = 1
+            blen = gl2
+          end
         end
       end
     end
@@ -856,6 +884,12 @@ fn r5_reply_sync_fallback slot ulong gen ulong status ulong to void
         if and gt gl 0 lt ulong gl blen
           use_gz = 1
           blen = ulong gl
+        else
+          gl2 = gz_compress_to_tx blen R5_HDR_PAD
+          if and gt gl2 0 lt gl2 blen
+            use_gz = 1
+            blen = gl2
+          end
         end
       end
     end
@@ -940,10 +974,17 @@ fn r5_reply_client slot ulong gen ulong status ulong to void
   if eq get g_gzip_on 0 1
     if ne and flg 2 0
       if ge blen 128
-        gl = gzpack g_jout 0 blen g_txpool add mul tidx R5_TX_SZ R5_HDR_PAD sub R5_TX_SZ R5_HDR_PAD
+        tbase = add mul tidx R5_TX_SZ R5_HDR_PAD
+        gl = gzpack g_jout 0 blen g_txpool tbase sub R5_TX_SZ R5_HDR_PAD
         if and gt gl 0 lt ulong gl blen
           use_gz = 1
           blen = ulong gl
+        else
+          gl2 = r5_gz_fallback_pool tbase blen
+          if gt gl2 0
+            use_gz = 1
+            blen = gl2
+          end
         end
       end
     end

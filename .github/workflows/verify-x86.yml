@@ -107,16 +107,10 @@ jobs:
 
           curl -sf -D /tmp/feed_json.hdr -H "Accept-Encoding: gzip" http://127.0.0.1:18800/feed -o /tmp/feed_json.body
           curl -sf -D /tmp/feed_omf.hdr -H "Accept-Encoding: gzip" http://127.0.0.1:18800/om/feed -o /tmp/feed_omf.body
-          if grep -qi '^Content-Encoding: *gzip' /tmp/feed_json.hdr; then
-            gzip -dc /tmp/feed_json.body > /tmp/feed_json.raw
-          else
-            cp /tmp/feed_json.body /tmp/feed_json.raw
-          fi
-          if grep -qi '^Content-Encoding: *gzip' /tmp/feed_omf.hdr; then
-            gzip -dc /tmp/feed_omf.body > /tmp/feed_omf.raw
-          else
-            cp /tmp/feed_omf.body /tmp/feed_omf.raw
-          fi
+          grep -qi '^Content-Encoding: *gzip' /tmp/feed_json.hdr
+          grep -qi '^Content-Encoding: *gzip' /tmp/feed_omf.hdr
+          gzip -dc /tmp/feed_json.body > /tmp/feed_json.raw
+          gzip -dc /tmp/feed_omf.body > /tmp/feed_omf.raw
           python3 - <<'PY'
           import json
           j_raw = open("/tmp/feed_json.raw", "rb").read()
@@ -126,7 +120,11 @@ jobs:
           assert o_raw[:4] == b"OMF1", f"bad magic: {o_raw[:6]!r}"
           j = json.loads(j_raw)
           assert len(j["posts"]) == 20
-          print(f"OK: x86_64 OMFD01 parity: json_raw={len(j_raw)}B omf_raw={len(o_raw)}B json_wire={len(j_wire)}B omf_wire={len(o_wire)}B (reduction={100.0*(1-len(o_raw)/len(j_raw)):.1f}%)")
+          ratio_j = len(j_raw) / len(j_wire)
+          ratio_o = len(o_raw) / len(o_wire)
+          assert len(j_wire) < 0.55 * len(j_raw), f"x86_64 LZ77 gzip ratio too weak: {len(j_wire)}/{len(j_raw)}"
+          assert len(o_wire) < 0.70 * len(o_raw), f"x86_64 OMFD01 gzip ratio too weak: {len(o_wire)}/{len(o_raw)}"
+          print(f"OK: x86_64 LZ77 gzip+OMFD01 parity: json_raw={len(j_raw)}B json_gz={len(j_wire)}B ({ratio_j:.2f}x) omf_raw={len(o_raw)}B omf_gz={len(o_wire)}B ({ratio_o:.2f}x, raw_reduction={100.0*(1-len(o_raw)/len(j_raw)):.1f}%)")
           PY
 
           TOKEN="$(python3 -c 'import json; print(json.load(open("/tmp/muc/seed/tokens.json"))[0]["token"])')"
@@ -136,3 +134,54 @@ jobs:
           BENCH_MODE=1 BENCH_CONNS=64 BENCH_DUR=3 PORT=18800 EXTRA_PORT=18801 BENCH_TOKEN="$TOKEN" ./bin/bench_wire
           echo "=== x86_64 bench_wire OMFD01 raw (64 conns, 3s) ==="
           BENCH_MODE=2 BENCH_CONNS=64 BENCH_DUR=3 PORT=18800 EXTRA_PORT=18801 BENCH_TOKEN="$TOKEN" ./bin/bench_wire
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: LIVE_X86_64_CI_MLOAD_BENCH (25k & 50k users, WORKERS=2, gzip+think-scale 2.5)
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: omega_muc_test
+        run: |
+          set -euo pipefail
+          (cd /tmp/muc/mload && go build -o /tmp/mload .)
+          # Add 4 loopback source IPs and raise socket/file limits for 50k concurrent connections
+          for i in 2 3 4 5; do
+            sudo ip addr add "127.0.0.${i}/8" dev lo 2>/dev/null || true
+          done
+          sudo sysctl -w net.core.somaxconn=65535 net.ipv4.ip_local_port_range="1024 65535" net.ipv4.tcp_tw_reuse=1 || true
+          ulimit -n 262144 || true
+
+          run_mload_tier() {
+            local USERS="$1" RAMP="$2" HOLD="$3" OUT="$4"
+            psql -qX -d postgres -c "DROP DATABASE IF EXISTS feed_mload WITH (FORCE)" -c "CREATE DATABASE feed_mload TEMPLATE feed_seed"
+            DATABASE_URL="postgres://postgres:omega_muc_test@127.0.0.1:5432/feed_mload" \
+              JWT_SECRET=million-users-challenge HOST=127.0.0.1 PORT=18800 EXTRA_PORT=18801 WORKERS=2 \
+              ./bin/omega-million >/tmp/mload_srv.log 2>&1 &
+            local SPID=$!
+            for _ in $(seq 30); do
+              curl -sf http://127.0.0.1:18800/health >/dev/null && curl -sf http://127.0.0.1:18801/health >/dev/null && break
+              sleep 0.2
+            done
+            /tmp/mload \
+              -targets "http://127.0.0.1:18800,http://127.0.0.1:18801" \
+              -source-ips "127.0.0.1,127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5" \
+              -tokens /tmp/muc/seed/tokens.json \
+              -users "$USERS" -ramp "$RAMP" -hold "$HOLD" \
+              -gzip -think-scale 2.5 -json "$OUT"
+            kill "$SPID" 2>/dev/null || true
+            wait "$SPID" 2>/dev/null || true
+            python3 - "$OUT" "$USERS" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          u = int(sys.argv[2])
+          print(f"X86_MLOAD_{u}: pass={d['pass']} dials={d.get('dials')} reqs={d.get('requests')} errs={d.get('errors')} err_pct={d.get('error_rate_pct'):.4f}% rps={d.get('rps'):.1f} p50={d.get('p50_ms'):.2f}ms p95={d.get('p95_ms'):.2f}ms p99={d.get('p99_ms'):.2f}ms")
+          assert d["pass"] is True, f"mload {u} failed: {d}"
+          PY
+          }
+
+          run_mload_tier 25000 20s 30s /tmp/x86_mload_25k.json
+          run_mload_tier 50000 30s 30s /tmp/x86_mload_50k.json
