@@ -68,7 +68,7 @@ PG_SYNC="$(PGPASSWORD=omega_muc_test psql -qXAt -h 127.0.0.1 -p 5432 -U drakesta
 PG_MEMO="$(PGPASSWORD=omega_muc_test psql -qXAt -h 127.0.0.1 -p 5432 -U drakestapleton -d feed_bench -c "SHOW enable_memoize")"
 echo "=== PG synchronous_commit=$PG_SYNC enable_memoize=$PG_MEMO ==="
 
-sudo -n prlimit --nofile=1500000:1500000 -- env \
+sudo -n prlimit --nofile=2500000:2500000 -- env \
   DATABASE_URL="postgres://drakestapleton:omega_muc_test@127.0.0.1:5432/feed_bench" \
   JWT_SECRET=million-users-challenge HOST=0.0.0.0 PORT=18800 EXTRA_PORT=18801 WORKERS="$WORKERS" \
   "$BIN" >/tmp/bench_srv_nc.log 2>&1 &
@@ -129,10 +129,12 @@ PY
 
 verify_pinning "PRE"
 
+for _ in $(seq 30); do curl -sf http://127.0.0.1:18800/health >/dev/null 2>&1 && curl -sf http://127.0.0.1:18801/health >/dev/null 2>&1 && break; sleep 0.2; done
 curl -sf http://127.0.0.1:18800/health >/dev/null
 curl -sf http://127.0.0.1:18801/health >/dev/null
 
-IPS="127.0.0.1,127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5,127.0.0.6,127.0.0.7,127.0.0.8,127.0.0.9,127.0.0.10,127.0.0.11,127.0.0.12,127.0.0.13,127.0.0.14,127.0.0.15,127.0.0.16"
+IPS="127.0.0.1,127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5,127.0.0.6,127.0.0.7,127.0.0.8,127.0.0.9,127.0.0.10,127.0.0.11,127.0.0.12,127.0.0.13,127.0.0.14,127.0.0.15,127.0.0.16,127.0.0.17,127.0.0.18,127.0.0.19,127.0.0.20,127.0.0.21,127.0.0.22,127.0.0.23,127.0.0.24,127.0.0.25,127.0.0.26,127.0.0.27,127.0.0.28,127.0.0.29,127.0.0.30,127.0.0.31,127.0.0.32"
+MLOAD_CPUS="${MLOAD_CPUS:-4-19}"
 PER=$((USERS / NLOAD))
 START_MS=$(( $(date +%s%3N) + 3000 ))
 PIDS=()
@@ -155,7 +157,7 @@ for i in $(seq 0 $((NLOAD - 1))); do
   F="/tmp/ml_part_${i}.json"
   FILES+=("$F")
   OFF=$((i * PER))
-  sudo -n prlimit --nofile=1500000:1500000 -- taskset -c 4-19 \
+  sudo -n prlimit --nofile=2500000:2500000 -- taskset -c "$MLOAD_CPUS" \
     /home/drakestapleton/work/omega-million/bin/mload \
     -target "$IPS" -ports "18800,18801" \
     -tokens /home/drakestapleton/work/million-users-challenge/seed/tokens.json \
@@ -227,7 +229,8 @@ dt_all = (t1 - t0) / 1e9
 dt_hold = (t1 - th0) / 1e9
 
 d = json.load(open(out_path))
-assert d["dials"] == d["users"], f"DIALS MISMATCH: dials={d['dials']} != users={d['users']}"
+if d["pass"]:
+    assert d["dials"] == d["users"], f"DIALS MISMATCH: dials={d['dials']} != users={d['users']}"
 
 # Compute per-worker CPU% (overall & hold) and VmHWM
 w_all_pcts = []

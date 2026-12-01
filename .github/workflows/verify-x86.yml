@@ -1,0 +1,130 @@
+name: Live x86_64 io_uring Verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-x86-64:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: omega_muc_test
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check x86_64 host kernel and io_uring availability
+        run: |
+          uname -srm
+          sysctl kernel.io_uring_disabled || true
+          nproc
+
+      - name: Self-host omc-epoll fixpoint and compile Rung 5 x86_64 ELF
+        run: |
+          bash build.sh
+          file bin/omc-epoll bin/omega-million bin/bench_wire
+          ls -lh bin/omc-epoll bin/omega-million bin/bench_wire
+          sha256sum bin/omc-epoll bin/omega-million bin/bench_wire
+
+      - name: Clone official challenge harness and build deterministic feed_seed
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: omega_muc_test
+        run: |
+          git clone https://github.com/arjaythedev/million-users-challenge.git /tmp/muc
+          git -C /tmp/muc checkout b1f40be
+          bash /tmp/muc/seed/make-seed.sh
+
+      - name: Official 42/42 test suite (WORKERS=1, live x86_64 io_uring)
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: omega_muc_test
+          PORT: 18800
+          EXTRA_PORT: 18801
+          WORKERS: 1
+        run: |
+          bash /tmp/muc/test/run.sh "$GITHUB_WORKSPACE"
+
+      - name: Official 42/42 test suite (WORKERS=2, live x86_64 io_uring)
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: omega_muc_test
+          PORT: 18800
+          EXTRA_PORT: 18801
+          WORKERS: 2
+        run: |
+          bash /tmp/muc/test/run.sh "$GITHUB_WORKSPACE"
+
+      - name: Degraded /health 503 negative control, OMFD01 gzip parity, and live x86_64 bench_wire
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: omega_muc_test
+        run: |
+          set -euo pipefail
+          # 1. Degraded /health 503 negative control (unreachable PG port 59999)
+          DATABASE_URL="postgres://postgres:omega_muc_test@127.0.0.1:59999/feed_test" \
+            JWT_SECRET=million-users-challenge HOST=127.0.0.1 PORT=18810 EXTRA_PORT=18811 WORKERS=1 \
+            ./bin/omega-million >/tmp/deg.log 2>&1 &
+          DPID=$!
+          sleep 1
+          CODE="$(curl -s -o /tmp/deg_body.json -w '%{http_code}' http://127.0.0.1:18810/health)"
+          kill "$DPID" 2>/dev/null || true
+          wait "$DPID" 2>/dev/null || true
+          cat /tmp/deg_body.json; echo ""
+          test "$CODE" = "503"
+          grep -q '"status":"degraded"' /tmp/deg_body.json
+          echo "OK: degraded /health 503 negative control"
+
+          # 2. Live x86_64 OMFD01 + gzip parity + bench_wire smoke run
+          psql -qX -d postgres -c "DROP DATABASE IF EXISTS feed_ci WITH (FORCE)" -c "CREATE DATABASE feed_ci TEMPLATE feed_seed"
+          DATABASE_URL="postgres://postgres:omega_muc_test@127.0.0.1:5432/feed_ci" \
+            JWT_SECRET=million-users-challenge HOST=127.0.0.1 PORT=18800 EXTRA_PORT=18801 WORKERS=1 \
+            ./bin/omega-million >/tmp/live_x86.log 2>&1 &
+          SPID=$!
+          trap 'kill "$SPID" 2>/dev/null || true; wait "$SPID" 2>/dev/null || true' EXIT
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:18800/health >/dev/null && break; sleep 0.5; done
+
+          curl -sf -H "Accept-Encoding: gzip" http://127.0.0.1:18800/feed -o /tmp/feed_json.gz
+          curl -sf -H "Accept-Encoding: gzip" http://127.0.0.1:18800/om/feed -o /tmp/feed_omf.gz
+          gzip -dc /tmp/feed_json.gz > /tmp/feed_json.raw
+          gzip -dc /tmp/feed_omf.gz > /tmp/feed_omf.raw
+          python3 - <<'PY'
+          import json, os
+          j_raw = open("/tmp/feed_json.raw", "rb").read()
+          j_gz  = open("/tmp/feed_json.gz", "rb").read()
+          o_raw = open("/tmp/feed_omf.raw", "rb").read()
+          o_gz  = open("/tmp/feed_omf.gz", "rb").read()
+          assert o_raw[:6] == b"OMFD01", f"bad magic: {o_raw[:6]!r}"
+          j = json.loads(j_raw)
+          assert len(j["posts"]) == 20
+          print(f"OK: x86_64 OMFD01+gzpack parity: json_raw={len(j_raw)}B omf_raw={len(o_raw)}B json_gz={len(j_gz)}B omf_gz={len(o_gz)}B")
+          PY
+
+          TOKEN="$(python3 -c 'import json; print(json.load(open("/tmp/muc/seed/tokens.json"))[0]["token"])')"
+          echo "=== x86_64 bench_wire JSON+gzip (64 conns, 3s) ==="
+          BENCH_MODE=0 BENCH_CONNS=64 BENCH_DUR=3 PORT=18800 EXTRA_PORT=18801 BENCH_TOKEN="$TOKEN" ./bin/bench_wire
+          echo "=== x86_64 bench_wire OMFD01+gzip (64 conns, 3s) ==="
+          BENCH_MODE=1 BENCH_CONNS=64 BENCH_DUR=3 PORT=18800 EXTRA_PORT=18801 BENCH_TOKEN="$TOKEN" ./bin/bench_wire
+          echo "=== x86_64 bench_wire OMFD01 raw (64 conns, 3s) ==="
+          BENCH_MODE=2 BENCH_CONNS=64 BENCH_DUR=3 PORT=18800 EXTRA_PORT=18801 BENCH_TOKEN="$TOKEN" ./bin/bench_wire

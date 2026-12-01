@@ -1,0 +1,20 @@
+=== LEAN VERSION ===
+Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+=== LEAN VERIFY OmegaMillionUringLaw.lean ===
+'OmegaMillionUringLaw.cq_reap_no_overflow' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.ring_index_in_bounds' does not depend on any axioms
+'OmegaMillionUringLaw.packCli_fits_u64' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.packCli_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionUringLaw.stale_gen_cannot_alias' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionUringLaw.fast_tx_gzpack_safe' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.large_tx_gzpack_safe' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.gzpack_routing_complete' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.commit_emits_exact' depends on axioms: [propext]
+'OmegaMillionUringLaw.aborted_batch_replies_all_k_exactly_once' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.poolAlloc_preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionUringLaw.poolFree_preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionUringLaw.neg_ctrl_unmasked_reap_overflow' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.neg_ctrl_stale_gen_aliasing' does not depend on any axioms
+'OmegaMillionUringLaw.neg_ctrl_premature_write_reply' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.neg_ctrl_fast_tx_overflow' depends on axioms: [propext, Quot.sound]
+'OmegaMillionUringLaw.neg_ctrl_large_tx_overflow' depends on axioms: [propext, Quot.sound]
