@@ -158,7 +158,9 @@ jobs:
           run_mload_tier() {
             local USERS="$1" RAMP="$2" HOLD="$3" OUT="$4"
             psql -qX -d postgres -c "DROP DATABASE IF EXISTS feed_mload WITH (FORCE)" -c "CREATE DATABASE feed_mload TEMPLATE feed_seed"
-            DATABASE_URL="postgres://postgres:omega_muc_test@127.0.0.1:5432/feed_mload" \
+            psql -qX -d feed_mload -c "CHECKPOINT; ANALYZE;"
+            sudo prlimit --nofile=262144:262144 -- env \
+              DATABASE_URL="postgres://postgres:omega_muc_test@127.0.0.1:5432/feed_mload" \
               JWT_SECRET=million-users-challenge HOST=0.0.0.0 PORT=18800 EXTRA_PORT=18801 WORKERS=2 \
               ./bin/omega-million >/tmp/mload_srv.log 2>&1 &
             local SPID=$!
@@ -166,20 +168,21 @@ jobs:
               curl -sf http://127.0.0.1:18800/health >/dev/null && curl -sf http://127.0.0.1:18801/health >/dev/null && break
               sleep 0.2
             done
-            /tmp/mload \
+            curl -sf -H "Accept-Encoding: gzip" http://127.0.0.1:18800/feed >/dev/null
+            sudo prlimit --nofile=262144:262144 -- /tmp/mload \
               -target "127.0.0.1,127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5" \
               -ports "18800,18801" \
               -tokens /tmp/muc/seed/tokens.json \
               -users "$USERS" -ramp "$RAMP" -hold "$HOLD" \
               -gzip -think-scale 2.5 -out "$OUT"
-            kill "$SPID" 2>/dev/null || true
+            sudo kill "$SPID" 2>/dev/null || true
             wait "$SPID" 2>/dev/null || true
             python3 - "$OUT" "$USERS" <<'PY'
           import json, sys
           d = json.load(open(sys.argv[1]))
           u = int(sys.argv[2])
-          print(f"X86_MLOAD_{u}: {json.dumps(d)}")
-          assert d.get("pass") is True, f"mload {u} failed: {d}"
+          print(f"X86_MLOAD_{u}: pass={d.get('pass')} reqs={d.get('reqs')} fails={d.get('fails')} err_pct={d.get('err_pct'):.4f}% rps={d.get('req_per_s'):.1f} p50={d.get('p50_ms'):.2f}ms p95={d.get('p95_ms'):.2f}ms p99={d.get('p99_ms'):.2f}ms max={d.get('max_ms'):.2f}ms")
+          assert d.get("pass") is True, f"mload {u} failed"
           PY
           }
 
