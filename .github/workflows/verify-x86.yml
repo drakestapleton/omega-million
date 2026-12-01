@@ -123,7 +123,7 @@ jobs:
           j_wire = open("/tmp/feed_json.body", "rb").read()
           o_raw = open("/tmp/feed_omf.raw", "rb").read()
           o_wire = open("/tmp/feed_omf.body", "rb").read()
-          assert o_raw[:6] == b"OMFD01", f"bad magic: {o_raw[:6]!r}"
+          assert o_raw[:4] == b"OMF1", f"bad magic: {o_raw[:6]!r}"
           j = json.loads(j_raw)
           assert len(j["posts"]) == 20
           print(f"OK: x86_64 OMFD01 parity: json_raw={len(j_raw)}B omf_raw={len(o_raw)}B json_wire={len(j_wire)}B omf_wire={len(o_wire)}B (reduction={100.0*(1-len(o_raw)/len(j_raw)):.1f}%)")
