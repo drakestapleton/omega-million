@@ -26,6 +26,7 @@ All challenge tests ran against the official `arjaythedev/million-users-challeng
 | Pure-Omega `OMFD01` binary wire lane (`/om/health`, `/om/feed`, `/om/posts/:id`, `/om/posts`, `/om/posts/:id/like`) | Exact field parity vs JSON `/feed` + `gzip -dc` round-trip | **PASS** (`5,303 B -> 3,956 B` raw, `-25.4%`; `2,359 B -> 2,180 B` gzip, `-7.6%`) |
 | Formal Lean 4.36.0 safety & conservation proof (`docs/proofs/OmegaMillionUringLaw.lean`) | `sorry_count: 0`, `native_decide_count: 0`, `#print axioms: [propext, Classical.choice, Quot.sound]`, `broken_model_controls`: `5/5` `neg_ctrl_*` refuted (`receipts/lean4_verify.txt`) | **PASS** (`0` errors, `0` warnings) |
 | Live `x86_64` Linux `io_uring` CI (`LIVE_X86_64_CI_IO_URING`, `Linux 7.0.0-1020-azure x86_64`, PostgreSQL 18, `receipts/x86_64_live_verify.md`) | Self-hosted `x86_64` `omc-epoll` fixpoint, bit-exact `0fecae97...` ELF, `42/42` (`WORKERS=1` & `2`), `503` control, `OMFD01` parity, `bench_wire` (`24,365 req/s` `0` err) | **PASS** (`runs/46722779498`) |
+| Proof-Carrying `OMSC01` Paper #67 ([Zenodo `10.5281/zenodo.24728485`](https://zenodo.org/records/24728485), [`omega-principia`](https://github.com/drakestapleton/omega-principia)) | 672-byte capsule `139f7081...` (`x0=0xb2635a97f15bc03f`, `root=0xd49fbf7456aa26ff`) bit-identical across MacBook/Spark/Pi 5/x86-64 CI + Wolfram + Lean 4.36.0 `28/28` | **PUBLISHED (HTTP 200)** |
 
 ---
 
