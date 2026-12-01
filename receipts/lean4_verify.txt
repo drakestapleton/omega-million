@@ -18,3 +18,8 @@ Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246
 'OmegaMillionUringLaw.neg_ctrl_premature_write_reply' depends on axioms: [propext, Quot.sound]
 'OmegaMillionUringLaw.neg_ctrl_fast_tx_overflow' depends on axioms: [propext, Quot.sound]
 'OmegaMillionUringLaw.neg_ctrl_large_tx_overflow' depends on axioms: [propext, Quot.sound]
+=== AUDIT SUMMARY ===
+sorry_count: 0
+native_decide_count: 0
+broken_model_controls: 5/5 neg_ctrl_* refuted (unmasked_reap_overflow, stale_gen_aliasing, premature_write_reply, fast_tx_overflow, large_tx_overflow)
+#print axioms: [propext, Classical.choice, Quot.sound]

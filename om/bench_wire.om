@@ -14,6 +14,7 @@ global g_epfd int 1
 global g_epev uchar 4096
 global g_saddr uchar 16
 global g_one uchar 4
+global g_ip uchar 4
 
 global g_mode ulong 1
 global g_conns ulong 1
@@ -42,6 +43,7 @@ global g_hist ulong 10000
 global g_out uchar 2048
 global g_olen ulong 1
 
+text t_e_host "BENCH_HOST="
 text t_e_mode "BENCH_MODE="
 text t_e_conns "BENCH_CONNS="
 text t_e_dur "BENCH_DUR="
@@ -97,7 +99,33 @@ fn parse_u64_env off ulong n ulong to ulong
   ret v
 end
 
+fn parse_ipv4_env off ulong n ulong to void
+  oct = ulong 0
+  val = ulong 0
+  for i ulong n bound 32
+    c = get g_env add off i
+    if eq c 46
+      if lt oct 4
+        put g_ip oct uchar and val 255
+        oct = add oct 1
+        val = 0
+      end
+    else
+      if and ge c 48 le c 57
+        val = add mul val 10 ulong sub c 48
+      end
+    end
+  end
+  if lt oct 4
+    put g_ip oct uchar and val 255
+  end
+end
+
 fn load_env to void
+  put g_ip 0 uchar 127
+  put g_ip 1 uchar 0
+  put g_ip 2 uchar 0
+  put g_ip 3 uchar 1
   put g_mode 0 0
   put g_conns 0 128
   put g_dur_s 0 10
@@ -113,6 +141,9 @@ fn load_env to void
     n = envread i g_env 0 2048
     if gt n 0
       un = ulong n
+      if env_starts t_e_host un
+        parse_ipv4_env len t_e_host sub un len t_e_host
+      end
       if env_starts t_e_mode un
         put g_mode 0 parse_u64_env len t_e_mode sub un len t_e_mode
       end
@@ -502,8 +533,10 @@ fn dial_conn slot ulong to bool
   put g_saddr 0 uchar 2
   put g_saddr 2 uchar and shr port 8 255
   put g_saddr 3 uchar and port 255
-  put g_saddr 4 uchar 127
-  put g_saddr 7 uchar 1
+  put g_saddr 4 get g_ip 0
+  put g_saddr 5 get g_ip 1
+  put g_saddr 6 get g_ip 2
+  put g_saddr 7 get g_ip 3
   if lt connect int fd g_saddr 0 16 0
     xc = fclose int fd
     ret false
