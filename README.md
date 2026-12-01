@@ -2,7 +2,7 @@
 
 **What this unlocks:** Standard web servers (C#, Go, Rust, Node, Java, Python) spend gigabytes of RAM on runtimes, garbage collectors, `libc`, `libpq`, `zlib`, `liburing`, and reverse proxies just to shuttle JSON between users and PostgreSQL. `omega-million` is a **100% pure seeded Omega (OM-2)** HTTP/1.1 + PostgreSQL v3 + RFC 1952 `gzip` + HS256 JWT + native Linux `io_uring` server compiled straight to a **156 KiB static AArch64 ELF** (and **951 KiB static x86-64 ELF**) with **zero C, zero `gcc`, zero `libc`, zero `libpq`, zero `zlib`, zero `liburing`, and zero OpenSSL**.
 
-**The everyday analogy:** Most servers run a massive front-of-house management layer just to carry orders between diners and the kitchen. `omega-million` bolts every table straight to the kitchen over native Linux `io_uring` submission/completion rings, an inline ARMv8.1 silicon `gzip` encoder (`gzpack`, `1.27 GB/s`), and pipelined binary PostgreSQL lanes — holding **750,000 live concurrent users on a single CPU core with `0` errors (`p99 = 573.1 ms`, `max = 861.8 ms`) in `34.10 MiB` peak RAM**, and **1,000,000 live concurrent users across 10 workers in `34.77 MiB` total peak RAM (`36.5 bytes/user`)**.
+**The everyday analogy:** Most servers run a massive front-of-house management layer just to carry orders between diners and the kitchen. `omega-million` bolts every table straight to the kitchen over native Linux `io_uring` submission/completion rings, an inline ARMv8.1 silicon `gzip` encoder (`gzpack`, `1.27 GB/s`), and pipelined binary PostgreSQL lanes — holding **750,000 live concurrent users on a single CPU core with `0` errors (`p99 = 573.1 ms`, `max = 861.8 ms`) in `34.10 MiB` peak RAM**, and **1,000,000 live concurrent users on strictly 2 CPU cores (`CPU 0` & `CPU 1`) with `0` errors (`p99 = 7.71 ms`, `max = 178.9 ms`, `81.2%` of 2 cores) in `49.84 MiB` combined worker RAM (`52.3 bytes/user`)**.
 
 ---
 
@@ -10,7 +10,7 @@
 
 All challenge tests ran against the official `arjaythedev/million-users-challenge` harness (`schema.sql`, `seed/make-seed.sh` deterministic SHA-256 `738d11ab3164c13177e347f75038d1e80b43c64e754544a42d1c32bd8d7bcf1d`, 42-check `test/run.sh`, and official `bench/mload` with `-gzip -think-scale 2.5` and PostgreSQL `synchronous_commit = on`, `enable_memoize = off`).
 
-> **Honest Scope Boundary (`SAME_HOST_SPARK_BENCH` vs `NOT_RUN`):** All benchmarks below executed on a single physical **DGX Spark** (`20×` ARM64 Grace cores, `121 GiB` RAM, Ubuntu 24.04 / Linux `7.0.0-1019-nvidia`) hosting `omega-million`, PostgreSQL 18.7 (`box/postgresql.conf` settings, `synchronous_commit = on`), and the load generators simultaneously over multi-IP loopback (`127.0.0.1..16`, ports `18800,18801`). In strict 1-core runs, `omega-million` runs as 1 process pinned strictly to CPU 0 (`Cpus_allowed_list: 0`), while load generators run on CPUs `4-19`. The official 3-box Synteq 16-core x86-64 benchmark is **NOT_RUN** (official judging is closed); the static x86-64 Rung 5 binary (`bin/omega-million-r5-x86`, `951 KiB`, SHA-256 `0fecae97...`) is compiled and ready for x86-64 hardware.
+> **Honest Scope Boundary (`SAME_HOST_SPARK_BENCH` vs `NOT_RUN`):** All benchmarks below executed on a single physical **DGX Spark** (`20×` ARM64 Grace cores, `121 GiB` RAM, Ubuntu 24.04 / Linux `7.0.0-1019-nvidia`) hosting `omega-million`, PostgreSQL 18.7 (`box/postgresql.conf` settings, `synchronous_commit = on`), and the load generators simultaneously over multi-IP loopback (`127.0.0.1..16`, ports `18800,18801`). In strict 1-core runs, `omega-million` runs as 1 process pinned strictly to CPU 0 (`Cpus_allowed_list: 0`); in the strict 2-core `1,000,000`-user run, 2 workers pin 1-to-1 to `CPU 0` and `CPU 1` (`Cpus_allowed_list: 0` and `1`), while load generators run on CPUs `4-19`. The official 3-box Synteq 16-core x86-64 benchmark is **NOT_RUN** (official judging is closed); the static x86-64 Rung 5 binary (`bin/omega-million-r5-x86`, `951 KiB`, SHA-256 `0fecae97...`) is compiled and ready for x86-64 hardware.
 
 ### 1. Correctness & Compiler Gates (`VERIFIED`)
 
@@ -48,14 +48,17 @@ Key takeaway at **600,000 live users on 1 core** (exact apples-to-apples sysctls
 
 ---
 
-### 3. Multi-Core `mload` Ladder (`SAME_HOST_SPARK_BENCH`, Rung 3)
+### 3. Multi-Core `mload` Ladder (`SAME_HOST_SPARK_BENCH`, Rung 3 & Rung 5)
 
-| Concurrent Users | Omega Workers | Ramp + Hold | Avg RPS (Hold Peak) | Total Requests | Errors | p50 | p95 (<500ms) | p99 (<1000ms) | Total Omega Peak RAM (`VmHWM`) | Receipt | Verdict |
-|---:|---:|---|---:|---:|---:|---:|---:|---:|---|---|---|
-| **50,000** | 4 | 25s + 30s | 2,053 (3,619) | 112,916 | **0 (`0.000%`)** | 0.33 ms | **1.51 ms** | **2.91 ms** | **11.50 MiB** (`241 B/user`) | `receipts/bench_50k.json` | **PASS** |
-| **250,000** | 8 | 45s + 30s | 9,019 (12,250) | 676,438 | **0 (`0.000%`)** | 0.26 ms | **1.90 ms** | **12.31 ms** | **25.50 MiB** (`107 B/user`) | `receipts/bench_250k.json` | **PASS** |
-| **500,000** | 12 | 60s + 30s | 17,022 (19,872) | 1,531,933 | **0 (`0.000%`)** | 0.30 ms | **2.85 ms** | **40.22 ms** | **38.13 MiB** (`80 B/user`) | `receipts/bench_500k_total.json` | **PASS** |
-| **1,000,000** | 10 | 90s + 45s | 31,939 (44,500) | 4,311,807 | **0 (`0.000%`)** | 0.43 ms | **23.50 ms** | **306.19 ms** | **34.77 MiB** (`36.5 B/user`) | `receipts/bench_1m_total.json` | **PASS** |
+| Rung & Workers | Concurrent Users | Ramp + Hold | Avg RPS (Hold Peak) | Total Requests | Errors | p50 | p95 (<500ms) | p99 (<1000ms) | CPU | Total Omega Peak RAM (`VmHWM`) | Receipt | Verdict |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| R3 (`epoll`, 4w) | **50,000** | 25s + 30s | 2,053 (3,619) | 112,916 | **0 (`0.000%`)** | 0.33 ms | **1.51 ms** | **2.91 ms** | — | **11.50 MiB** (`241 B/user`) | `receipts/bench_50k.json` | **PASS** |
+| R3 (`epoll`, 8w) | **250,000** | 45s + 30s | 9,019 (12,250) | 676,438 | **0 (`0.000%`)** | 0.26 ms | **1.90 ms** | **12.31 ms** | — | **25.50 MiB** (`107 B/user`) | `receipts/bench_250k.json` | **PASS** |
+| R3 (`epoll`, 12w) | **500,000** | 60s + 30s | 17,022 (19,872) | 1,531,933 | **0 (`0.000%`)** | 0.30 ms | **2.85 ms** | **40.22 ms** | — | **38.13 MiB** (`80 B/user`) | `receipts/bench_500k_total.json` | **PASS** |
+| R3 (`epoll`, 10w) | **1,000,000** | 90s + 45s | 31,939 (44,500) | 4,311,807 | **0 (`0.000%`)** | 0.43 ms | **23.50 ms** | **306.19 ms** | — | **34.77 MiB** (`36.5 B/user`) | `receipts/bench_1m_total.json` | **PASS** |
+| **R5 (`io_uring`, 2w strict `CPU 0,1`)** | **1,000,000** | 90s + 45s | **31,964 (47,605)** | **4,315,309** | **0 (`0.000%`)** | **0.49 ms** | **3.80 ms** | **7.71 ms** | **81.2% of 2c** | **49.84 MiB** (`52.3 B/user`) | `receipts/bench_r5_2c_1m.json` | **PASS (2c 1M 0-err)** |
+
+Key takeaway at **1,000,000 live concurrent users** (`dials == 1,000,000`, `8×` `mload` on CPUs `4-19`, real PostgreSQL 18.7 `synchronous_commit = on`): **2 strictly pinned Rung 5 `io_uring` cores (`CPU 0` at `81.36%` / `22.78 MiB`, `CPU 1` at `81.01%` / `27.07 MiB`, idle `waitpid` master `0.00%` / `0.20 MiB` -> `50.04 MiB` all-3 sum)** clear the full 1M challenge cleanly with **`0` errors (`4,315,309` requests)**, **`p50 = 0.49 ms`**, **`p95 = 3.80 ms`**, **`p99 = 7.71 ms`** (`POST /posts/:id/like` p99 `19.07 ms`, `POST /posts` p99 `17.61 ms`), and **`max = 178.91 ms`** — cutting **`p99` by `39.7×`** (`306.19 ms -> 7.71 ms`) and **`max` by `8.0×`** (`1,431.5 ms -> 178.9 ms`) versus 10-worker Rung 3 while using **`5×` fewer CPU cores** (`10 -> 2`) and leaving `~19%` CPU headroom across the 2 cores.
 
 ---
 
