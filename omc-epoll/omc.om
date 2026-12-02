@@ -1107,7 +1107,7 @@ end
 if or or eq c 222 eq c 224 or eq c 245 eq c 246
 ret 8
 end
-if and ge c 247 le c 249
+if and ge c 247 le c 253
 ret 8
 end
 ret 0
@@ -3712,6 +3712,18 @@ ret 217
 end
 if eq w 127995955606133
 ret 218
+end
+if eq w 122545691846003
+ret 250
+end
+if eq w 7885647256947484018
+ret 251
+end
+if eq w 119165569693815
+ret 252
+end
+if eq w 119212746176631
+ret 253
 end
 if eq get om2 0 0
 ret 0
@@ -10832,6 +10844,102 @@ hreturn dst x
 end
 
 
+note sendto (250): sendto fd A off n flags ADDR aoff alen -> long (SYS_sendto 206)
+note recvfrom (251): recvfrom fd A off n flags ADDR aoff alen -> long (SYS_recvfrom 207, private stack socklen_t)
+fn hudp c ulong dst ulong x ulong to void
+wf = ulong 0
+if eq c 251
+wf = 1
+end
+harg x 2 8
+e1 = harray x wf
+a_p 77 add x 23 e1
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 3 8
+e2 = harray x wf
+a_p 77 add x 26 e2
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+save
+hload x 2 0
+basearg 1 a_g 77 add x 23
+loadarg 16 1 a_g 77 add x 24
+e3 2332033024 1 1 16
+loadarg 2 1 a_g 77 add x 25
+hload x 3 3
+basearg 4 a_g 77 add x 26
+loadarg 16 1 a_g 77 add x 27
+e3 2332033024 4 4 16
+loadarg 5 1 a_g 77 add x 28
+if eq c 250
+hsys 206
+hreturn dst x
+ret
+end
+matconst 16 16
+e3 3942645760 31 5 16
+trapc 3 3
+spsub 16
+stkchk
+emit 3103785957
+emit 2432697317
+hsys 207
+spadd 16
+hreturn dst x
+end
+
+note wxseal (252): wxseal handle bytes -> long (SYS_mprotect 226 PROT_READ|PROT_EXEC + ARM64 DC CVAU/IC IVAU/ISB)
+note wxcall (253): wxcall handle a0 a1 a2 -> ulong (BLR sealed RX handle)
+fn hwx c ulong dst ulong x ulong to void
+if eq c 252
+harg x 0 9
+harg x 1 5
+save
+hload x 0 10
+mcheck
+hload x 1 1
+e3 3942645760 31 1 12
+trapc 8 3
+emit 2852193263
+e3 2852126720 0 31 13
+matconst 2 5
+hsys 226
+emit 3036676576
+emit 2852979689
+emit 2333016490
+emit 3574299433
+emit 2432762153
+emit 3943301439
+emit 1426063267
+emit 3573758879
+emit 2852979689
+emit 3574297897
+emit 2432762153
+emit 3943301439
+emit 1426063267
+emit 3573758879
+emit 3573759967
+hreturn dst x
+ret
+end
+harg x 0 9
+harg x 1 5
+harg x 2 5
+harg x 3 5
+save
+hload x 0 10
+mcheck
+hload x 1 0
+hload x 2 1
+hload x 3 2
+emit 2847898621
+emit 3594453408
+emit 2831252477
+hreturn dst x
+put rt 0 5
+end
+
 note sendmsg (222) has one checked iovec and no ancillary data; sendfd (245) and recvfd (246) carry one SCM_RIGHTS fd on a private stack buffer with zero exposed kernel pointers.
 note Arm ARM STR unsigned offset: imm12 scaled by 8, Rn=SP; private msghdr then iovec (and cmsghdr for sendfd/recvfd).
 fn hsendmsg c ulong dst ulong x ulong to void
@@ -12822,6 +12930,15 @@ if eq c 218
 hurwait dst x
 ret
 end
+if or eq c 250 eq c 251
+hudp c dst x
+ret
+end
+if or eq c 252 eq c 253
+mtinit
+hwx c dst x
+ret
+end
 if or or eq c 222 eq c 245 eq c 246
 hsendmsg c dst x
 ret
@@ -13592,7 +13709,7 @@ if or or and ge c 228 le c 232 or eq c 233 eq c 235 and ge c 236 le c 243
 hostval c dst
 ret
 end
-if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 249
+if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 253
 hostval c dst
 ret
 end
@@ -22352,6 +22469,72 @@ emitb 4
 xhurwait_body
 xhdone dst x 0
 end
+fn xhudp c ulong dst ulong x ulong to void
+wf = ulong 0
+if eq c 251
+wf = 1
+end
+harg x 2 8
+e1 = harray x wf
+a_p 77 add x 23 e1
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 3 8
+e2 = harray x wf
+a_p 77 add x 26 e2
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+xhbegin
+xha x 2 7
+xhb 6 a_g 77 add x 23 a_g 77 add x 24
+xhs 2 a_g 77 add x 25
+xha x 3 10
+xhb 8 a_g 77 add x 26 a_g 77 add x 27
+xhs 9 a_g 77 add x 28
+if eq c 250
+xhcall 44
+xhdone dst x 0
+ret
+end
+xhcmp 9 16
+xtrap 3 3
+xsp 1 16
+xhput 9 4 0 4
+xrr 137 9 4
+xhcall 45
+xhdone dst x 16
+end
+
+fn xhwx c ulong dst ulong x ulong to void
+if eq c 252
+harg x 0 9
+harg x 1 5
+xhbegin
+xha x 0 10
+xhmcheck
+xrr 137 7 8
+xha x 1 6
+ximm 2 5
+xhcall 10
+xhdone dst x 0
+ret
+end
+harg x 0 9
+harg x 1 5
+harg x 2 5
+harg x 3 5
+xhbegin
+xha x 0 10
+xhmcheck
+xrr 137 11 8
+xha x 1 7
+xha x 2 6
+xha x 3 2
+xb 65 255 211
+xhdone dst x 0
+put rt 0 5
+end
+
 fn xhargs c ulong dst ulong x ulong to void
 put hostargs 0 1
 if or eq c 121 eq c 136
@@ -23730,6 +23913,15 @@ ret
 end
 if eq c 218
 xhurwait dst x
+ret
+end
+if or eq c 250 eq c 251
+xhudp c dst x
+ret
+end
+if or eq c 252 eq c 253
+mtinit
+xhwx c dst x
 ret
 end
 if and ge c 167 le c 177

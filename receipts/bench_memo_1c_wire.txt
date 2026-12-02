@@ -1,0 +1,8 @@
+--- OMEGA_MEMO=0 ---
+{"mode":0,"conns":256,"dur_ms":10000,"reqs":404587,"errs":0,"rps":40458,"bytes":172961831,"avg_bytes":427,"p50_us":6050,"p95_us":8750,"p99_us":10650}
+--- OMEGA_MEMO=2 ---
+{"mode":0,"conns":256,"dur_ms":10000,"reqs":671032,"errs":0,"rps":67103,"bytes":282897898,"avg_bytes":421,"p50_us":3350,"p95_us":8250,"p99_us":10050}
+--- OMEGA_MEMO=1 ---
+{"mode":0,"conns":256,"dur_ms":10003,"reqs":181573,"errs":0,"rps":18151,"bytes":77310293,"avg_bytes":425,"p50_us":14000,"p95_us":15650,"p99_us":18000}
+--- OMEGA_MEMO=1 (prealloc WAL) ---
+{"mode":0,"conns":256,"dur_ms":10000,"reqs":205171,"errs":0,"rps":20517,"bytes":86063269,"avg_bytes":419,"p50_us":8200,"p95_us":23150,"p99_us":67400}

@@ -56,6 +56,7 @@ global g_cq_head ulong 1
 global g_cq_tail ulong 1
 global g_start_ns long 1
 global g_heal_tick ulong 1
+global g_memo_mode ulong 1
 
 note Read lanes (8 lanes, ping-pong double TX buffer = 8 * 2 * 64 KiB = 1 MiB)
 global g_rl_fd int 8
@@ -832,6 +833,9 @@ fn pgu_open_wlane ln ulong to bool
 end
 
 fn pgu_open_all to void
+  if eq get g_memo_mode 0 1
+    ret
+  end
   for l ulong N_RLANES
     ok = pgu_open_rlane l
   end
@@ -841,6 +845,9 @@ fn pgu_open_all to void
 end
 
 fn pgu_heal_lanes to void
+  if eq get g_memo_mode 0 1
+    ret
+  end
   tk = add get g_heal_tick 0 1
   put g_heal_tick 0 tk
   if lt tk 5
@@ -911,6 +918,9 @@ end
 
 note ---- Backpressure (read + write lanes) + least-loaded lane selection ----
 fn pgu_read_has_room to bool
+  if ne get g_memo_mode 0 0
+    ret true
+  end
   r_up = ulong 0
   r_ok = ulong 0
   for l ulong N_RLANES
@@ -1784,6 +1794,19 @@ fn pgu_w_reply_one ln ulong j ulong qidx ulong to void
   end
 end
 
+fn pgu_w_memo_apply_one ln ulong j ulong qidx ulong to void
+  ridx = add mul ln 64 j
+  kind = ulong get g_wl_qkind qidx
+  if eq kind 4
+    cidx = ulong get g_wl_qcb qidx
+    memo_on_pg_create get g_wl_rid ridx get g_wl_quid qidx get g_wl_rts ridx cidx ulong get g_wl_qblen qidx 0
+  else
+    if eq get g_wl_rins1 ridx 1
+      memo_on_pg_like get g_wl_qpid qidx 0
+    end
+  end
+end
+
 fn pgu_w_finish_batch ln ulong tx_st uchar to void
   bh = get g_wl_bhead ln
   if ge bh get g_wl_btail ln
@@ -1828,10 +1851,23 @@ fn pgu_w_finish_batch ln ulong tx_st uchar to void
         r5_reply_client slot gen 500
       end
     else
+      if eq get g_memo_mode 0 2
+        memo_batch_begin
+        pgu_w_memo_apply_one ln 0 qidx
+        memo_batch_end
+      end
       pgu_w_reply_one ln 0 qidx
     end
   else
     if eq get g_wl_qerr ln 0
+      if eq get g_memo_mode 0 2
+        memo_batch_begin
+        for j ulong bsz bound 64
+          qidx = add mul ln LANE_QCAP and add hd j LANE_QMASK
+          pgu_w_memo_apply_one ln j qidx
+        end
+        memo_batch_end
+      end
       for j ulong bsz bound 64
         qidx = add mul ln LANE_QCAP and add hd j LANE_QMASK
         pgu_w_reply_one ln j qidx

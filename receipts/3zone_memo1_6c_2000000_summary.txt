@@ -1,0 +1,7 @@
+THREE_ZONE_ISOLATED_SPARK_BENCH summary (users=2000000, workers=6)
+  pass=False reqs=6155758 fails=1539650 err_pct=25.0115% rps=29308.4
+  p50=13837.90ms p95=59746.45ms p99=60343.92ms max=117534.55ms
+  CPU_ISOLATION: om_app=[0,1,2,3,4,5] om_db=[6-13] om_lg=[14-19] (zero overlap)
+  PG_18_7: synchronous_commit=on enable_memoize=off
+  APP_CPU: total=14.13% hold=13.71% (of 6 cores) VmHWM=458.39 MiB (240.3 B/user)
+  NET_ISOLATION (om_app): lo_delta=(rx=0B, tx=0B) veth_app_mtu1500_delta=(rx=3627915340B, tx=6290963460B)

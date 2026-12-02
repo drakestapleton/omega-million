@@ -1,0 +1,6 @@
+OMEGA_WX_PE_SILICON_GATE
+  wx_code_bytes=48 maps_rx_found=1 maps_rwx_count=0
+  parity_10m_calls=10000000 pe_acc=0x007b51fff4871f2c interp_acc=0x007b51fff4871f2c
+  pe_ns_per_call=6 interp_ns_per_call=2 speedup_x100=34
+  neg_ctrl_unsealed_exec_refused=PASS(rc=88) neg_ctrl_tampered_seal_refused=PASS(rc=89)
+OMEGA_WX_PE_SILICON: PASS

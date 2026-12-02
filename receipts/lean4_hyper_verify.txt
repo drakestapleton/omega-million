@@ -1,0 +1,10 @@
+'OmegaMillionHyperLaw.memo_regions_disjoint_and_fit' does not depend on any axioms
+'OmegaMillionHyperLaw.memo_double_buffer_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionHyperLaw.memo_commit_advances_lsn_strictly' depends on axioms: [propext]
+'OmegaMillionHyperLaw.omsr_rsp_fits_single_mtu_frame' depends on axioms: [propext, Quot.sound]
+'OmegaMillionHyperLaw.omst_forged_mac_rejected' depends on axioms: [propext]
+'OmegaMillionHyperLaw.mesh_post_id_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionHyperLaw.mesh_root_comm' does not depend on any axioms
+'OmegaMillionHyperLaw.mesh_root_assoc' depends on axioms: [propext]
+'OmegaMillionHyperLaw.wx_mutual_exclusion' depends on axioms: [propext]
+'OmegaMillionHyperLaw.omsc_root_tamper_changes_commitment' depends on axioms: [propext, Quot.sound]

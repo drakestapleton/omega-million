@@ -83,10 +83,14 @@ if [ ! -x "$OMC" ]; then
 fi
 
 if [ "$ARCH" = "x86_64" ] || [ "$ARCH" = "amd64" ]; then
-  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/memo_engine.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
   { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/bench_wire.om"; } | "$OMC" > "$HERE/bin/bench_wire"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/omega_stateless.om"; } | "$OMC" > "$HERE/bin/omega-stateless"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/bench_stateless.om"; } | "$OMC" > "$HERE/bin/bench-stateless"
 else
-  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/memo_engine.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
   { printf 'om2 release\n'; cat "$HERE/om/bench_wire.om"; } | "$OMC" > "$HERE/bin/bench_wire"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/omega_stateless.om"; } | "$OMC" > "$HERE/bin/omega-stateless"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/bench_stateless.om"; } | "$OMC" > "$HERE/bin/bench-stateless"
 fi
-chmod +x "$HERE/bin/omega-million" "$HERE/bin/bench_wire"
+chmod +x "$HERE/bin/omega-million" "$HERE/bin/bench_wire" "$HERE/bin/omega-stateless" "$HERE/bin/bench-stateless"

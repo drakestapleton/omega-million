@@ -10,6 +10,8 @@
 set -euo pipefail
 
 WORKERS="${WORKERS:-2}"
+OMEGA_MEMO="${OMEGA_MEMO:-0}"
+OMEGA_WAL_PATH="${OMEGA_WAL_PATH:-/tmp/omega_memo_3zone.wal}"
 DB_CPUS="${DB_CPUS:-4-11}"
 LG_CPUS_SET="${LG_CPUS:-12-19}"
 FAIL_OK="${FAIL_OK:-0}"
@@ -42,7 +44,7 @@ cleanup() {
   for v in vbr_app vbr_db vbr_lg; do
     sudo -n ip link del "$v" 2>/dev/null || true
   done
-  sudo -n rm -f /tmp/ml3z_part_*.json /tmp/ml3z_*.log /tmp/bench_3zone_srv.log
+  sudo -n rm -f /tmp/ml3z_part_*.json /tmp/ml3z_*.log /tmp/bench_3zone_srv.log "$OMEGA_WAL_PATH"
 }
 trap cleanup EXIT
 
@@ -117,8 +119,15 @@ echo "=== [3ZONE] Starting omega-million in om_app (WORKERS=$WORKERS, CPU 0..$((
 sudo -n ip netns exec om_app prlimit --nofile=3000000:3000000 -- env \
   DATABASE_URL="postgres://drakestapleton:omega_muc_test@10.77.1.250:${PG_PORT}/feed_3zone" \
   JWT_SECRET=million-users-challenge HOST=0.0.0.0 PORT=18800 EXTRA_PORT=18801 WORKERS="$WORKERS" \
+  OMEGA_MEMO="$OMEGA_MEMO" OMEGA_WAL_PATH="$OMEGA_WAL_PATH" \
   "$BIN" >/tmp/bench_3zone_srv.log 2>&1 &
-sleep 1.0
+
+for _ in $(seq 80); do
+  sudo -n ip netns exec om_lg curl -sf http://10.77.1.2:18800/health >/dev/null 2>&1 && \
+  sudo -n ip netns exec om_lg curl -sf http://10.77.1.2:18801/health >/dev/null 2>&1 && break
+  sleep 0.25
+done
+sudo -n ip netns exec om_lg curl -sf http://10.77.1.2:18800/health && echo ""
 
 read -r MASTER_PID WORKER_PIDS_CSV < <(python3 - "$COMM" "$WORKERS" <<'PY'
 import subprocess, sys
@@ -143,13 +152,6 @@ print(mpid, ",".join(map(str, workers)))
 PY
 )
 IFS=',' read -r -a WPIDS <<< "$WORKER_PIDS_CSV"
-
-for _ in $(seq 30); do
-  sudo -n ip netns exec om_lg curl -sf http://10.77.1.2:18800/health >/dev/null 2>&1 && \
-  sudo -n ip netns exec om_lg curl -sf http://10.77.1.2:18801/health >/dev/null 2>&1 && break
-  sleep 0.2
-done
-sudo -n ip netns exec om_lg curl -sf http://10.77.1.2:18800/health && echo ""
 
 read_iface_bytes() {
   local ns="$1" dev="$2"
