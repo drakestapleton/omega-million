@@ -1,0 +1,40 @@
+'OmegaMillionSingularityLaw.memo_v2_regions_disjoint_and_fit' does not depend on any axioms
+'OmegaMillionSingularityLaw.memo_worker_rings_disjoint' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.memo_worker_slot_in_bounds' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.memo_spsc_no_slot_aliasing' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.memo_spsc_enqueue_preserves_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionSingularityLaw.memo_spsc_commit_preserves_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionSingularityLaw.memo_spsc_reap_preserves_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionSingularityLaw.memo_reply_strictly_post_fdsync' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.wx_slot_mutual_exclusion' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.wx_unsealed_or_tampered_refused' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.wx_hotswap_prepare_preserves_inv' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.wx_hotswap_seal_preserves_inv' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.wx_hotswap_flip_preserves_inv' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.wx_hotswap_retire_preserves_inv' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.wx_rotated_out_key_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionSingularityLaw.omst02_capacity_covers_50m_under_100_7_mb' does not depend on any axioms
+'OmegaMillionSingularityLaw.omst02_rsp_fits_single_mtu' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.omst02_forged_mac_returns_401' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.omst02_replay_returns_409' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.omst02_fresh_auth_returns_200' depends on axioms: [propext, Quot.sound]
+'OmegaMillionSingularityLaw.mesh_r7_post_id_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaMillionSingularityLaw.omae01_partition_heal_converges' depends on axioms: [Quot.sound]
+'OmegaMillionSingularityLaw.omae01_root_comm' does not depend on any axioms
+'OmegaMillionSingularityLaw.omae01_root_assoc' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.omdl01_tampered_delta_preserves_root' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.gb10_geometry_and_full_workload_payload' does not depend on any axioms
+'OmegaMillionSingularityLaw.gb10_healthy_full_workload_serves' does not depend on any axioms
+'OmegaMillionSingularityLaw.gb10_nonzero_fault_fails_closed' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.gb10_bad_sentinel_fails_closed' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.gb10_nonzero_xid_fails_closed' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.neg_ctrl_pre_fsync_reply' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_spsc_overflow' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_rwx_hotswap' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_stale_key_accept' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_replay_accept' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_mtu_overflow' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_noncommutative_root' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_unhealed_partition_divergence' depends on axioms: [propext]
+'OmegaMillionSingularityLaw.neg_ctrl_faulty_gpu_serve' does not depend on any axioms
+'OmegaMillionSingularityLaw.neg_ctrl_microkernel_as_full_workload' does not depend on any axioms

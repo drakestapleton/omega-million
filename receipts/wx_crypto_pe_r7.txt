@@ -1,0 +1,23 @@
+OMEGA_WX_CRYPTO_PE_R7_RECEIPT
+omc_epoll_fixpoint_sha256=06932d52bae2f6011b4b51cfba824bcb8b57bf2acab93e57cbf1ca47e3df722c
+x86_64_cross_compile=PASS(262K,automatic_pure_om2_fallback)
+
+=== NODE 1: NVIDIA DGX Spark (ARM64 Grace, sha2) ===
+OMEGA_WX_CRYPTO_PE_R7_GATE
+  wx_sha256_blk_active=1 blk_bytes=752 hmac24_bytes=1328 maps_rx_found=1 maps_rwx_count=0
+  nist_fips180_4=PASS(3/3) rfc4231_hmac_sha256=PASS(2/2)
+  neg_ctrl_unsealed=PASS(rc=88) neg_ctrl_tampered_seal=PASS(rc=89) key_rotation_slot0_to_slot1=PASS(old_key_401=1,maps_rwx=0)
+  parity_1m_random=1000000 mismatches=0 acc=0xdfae0879ec389f96
+  bench_hmac24_10m_calls=10000000 wx_ns_per_call=61 scalar_ns_per_call=4117 speedup_x100=6671
+  bench_jwt_blk_100k_calls=100000 wx_blk_ns_per_call=563 scalar_blk_ns_per_call=4109 blk_speedup_x100=729
+OMEGA_WX_CRYPTO_PE_R7: PASS
+
+=== NODE 2: Raspberry Pi 5 hub (ARM64 Cortex-A76, sha2) ===
+OMEGA_WX_CRYPTO_PE_R7_GATE
+  wx_sha256_blk_active=1 blk_bytes=752 hmac24_bytes=1328 maps_rx_found=1 maps_rwx_count=0
+  nist_fips180_4=PASS(3/3) rfc4231_hmac_sha256=PASS(2/2)
+  neg_ctrl_unsealed=PASS(rc=88) neg_ctrl_tampered_seal=PASS(rc=89) key_rotation_slot0_to_slot1=PASS(old_key_401=1,maps_rwx=0)
+  parity_1m_random=1000000 mismatches=0 acc=0xdfae0879ec389f96
+  bench_hmac24_10m_calls=10000000 wx_ns_per_call=96 scalar_ns_per_call=6910 speedup_x100=7148
+  bench_jwt_blk_100k_calls=100000 wx_blk_ns_per_call=1021 scalar_blk_ns_per_call=6901 blk_speedup_x100=675
+OMEGA_WX_CRYPTO_PE_R7: PASS

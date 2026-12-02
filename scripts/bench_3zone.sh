@@ -67,9 +67,10 @@ for pair in "om_app veth_app vbr_app" "om_db veth_db vbr_db" "om_lg veth_lg vbr_
   sudo -n ip -n "$ns" link set "$veth" mtu 1500 txqueuelen 10000 up
   sudo -n ip netns exec "$ns" sysctl -w \
     net.core.somaxconn=65535 \
+    net.core.netdev_max_backlog=250000 \
     net.ipv4.ip_local_port_range="1024 65535" \
     net.ipv4.tcp_tw_reuse=1 \
-    net.ipv4.tcp_max_syn_backlog=65535 \
+    net.ipv4.tcp_max_syn_backlog=262144 \
     net.ipv4.tcp_max_tw_buckets=2097152 >/dev/null 2>&1 || true
 done
 
@@ -143,12 +144,15 @@ masters = [p for p, pp in rows if pp not in pids]
 if len(masters) != 1:
     sys.exit(f"expected 1 master for {comm}, found {rows}")
 mpid = masters[0]
-workers = [mpid] if nw == 1 else sorted(p for p, pp in rows if pp == mpid)
+children = sorted(p for p, pp in rows if pp == mpid)
 if nw == 1:
+    tracked = sorted([mpid] + children)
     mpid = 0
-if len(workers) != nw:
-    sys.exit(f"expected {nw} workers for {comm}, found {workers}")
-print(mpid, ",".join(map(str, workers)))
+else:
+    tracked = children
+if len(tracked) not in (nw, nw + 1):
+    sys.exit(f"expected {nw} or {nw+1} tracked pids (workers+committer) for {comm}, found {tracked}")
+print(mpid, ",".join(map(str, tracked)))
 PY
 )
 IFS=',' read -r -a WPIDS <<< "$WORKER_PIDS_CSV"
@@ -198,6 +202,18 @@ for p in "${WPIDS[@]}"; do
   c="$(awk '/^Cpus_allowed_list:/{print $2}' "/proc/$p/status")"
   APP_CPUS="${APP_CPUS:+${APP_CPUS},}${c}"
 done
+python3 - "$WORKERS" "$APP_CPUS" <<'PY'
+import sys
+nw = int(sys.argv[1])
+allowed = set(range(nw))
+for part in sys.argv[2].split(","):
+    if "-" in part:
+        a, b = map(int, part.split("-", 1))
+        s = set(range(a, b + 1))
+    else:
+        s = {int(part)}
+    assert s <= allowed, f"CPU affinity {part} outside 0..{nw-1}!"
+PY
 echo "=== [3ZONE] CPU ISOLATION PROOF: om_app=[$APP_CPUS] om_db=[$PG_CPUS] om_lg=[$LG_CPUS] ==="
 
 python3 - "$START_MS" <<'PY'

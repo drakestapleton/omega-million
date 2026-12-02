@@ -1,0 +1,6 @@
+--- OMEGA_MEMO=0 (Rung 7: W^X SHA256 + MEMO v2 SPSC Committer, 1 core) ---
+{"mode":0,"conns":256,"dur_ms":10000,"reqs":371887,"errs":0,"rps":37188,"bytes":159084295,"avg_bytes":427,"p50_us":6650,"p95_us":8250,"p99_us":10100}
+--- OMEGA_MEMO=2 (Rung 7: W^X SHA256 + MEMO v2 SPSC Committer, 1 core) ---
+{"mode":0,"conns":256,"dur_ms":10000,"reqs":573090,"errs":0,"rps":57309,"bytes":243782255,"avg_bytes":425,"p50_us":4050,"p95_us":8800,"p99_us":10850}
+--- OMEGA_MEMO=1 (Rung 7: W^X SHA256 + MEMO v2 SPSC Committer, 1 core) ---
+{"mode":0,"conns":256,"dur_ms":10000,"reqs":595757,"errs":0,"rps":59575,"bytes":248944922,"avg_bytes":417,"p50_us":4100,"p95_us":6550,"p99_us":7600}

@@ -60,7 +60,7 @@ find_or_fetch_base_omc() {
   printf '%s\n' "$HERE/bin/omc-base"
 }
 
-if [ ! -x "$OMC" ]; then
+if [ ! -x "$OMC" ] || [ "$HERE/omc-epoll/omc.om" -nt "$OMC" ]; then
   BASE_OMC_BIN="$(find_or_fetch_base_omc)"
   if [ "$ARCH" = "x86_64" ] || [ "$ARCH" = "amd64" ]; then
     { printf 'target x86linux\n'; cat "$HERE/omc-epoll/omc.om"; } | "$BASE_OMC_BIN" > "$HERE/bin/omc-epoll.s1"
@@ -83,14 +83,18 @@ if [ ! -x "$OMC" ]; then
 fi
 
 if [ "$ARCH" = "x86_64" ] || [ "$ARCH" = "amd64" ]; then
-  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/memo_engine.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
-  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/bench_wire.om"; } | "$OMC" > "$HERE/bin/bench_wire"
-  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/omega_stateless.om"; } | "$OMC" > "$HERE/bin/omega-stateless"
-  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/bench_stateless.om"; } | "$OMC" > "$HERE/bin/bench-stateless"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/wx_sha256_pe.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/memo_engine.om" "$HERE/om/gb10_live_rank.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million.tmp"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/bench_wire.om"; } | "$OMC" > "$HERE/bin/bench_wire.tmp"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/omega_stateless.om"; } | "$OMC" > "$HERE/bin/omega-stateless.tmp"
+  { printf 'target x86linux\nom2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/bench_stateless.om"; } | "$OMC" > "$HERE/bin/bench-stateless.tmp"
 else
-  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/memo_engine.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million"
-  { printf 'om2 release\n'; cat "$HERE/om/bench_wire.om"; } | "$OMC" > "$HERE/bin/bench_wire"
-  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/omega_stateless.om"; } | "$OMC" > "$HERE/bin/omega-stateless"
-  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/bench_stateless.om"; } | "$OMC" > "$HERE/bin/bench-stateless"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/wx_sha256_pe.om" "$HERE/om/b64url.om" "$HERE/om/json_jwt.om" "$HERE/om/pgwire.om" "$HERE/om/pg_uring.om" "$HERE/om/gzip_fast.om" "$HERE/om/memo_engine.om" "$HERE/om/gb10_live_rank.om" "$HERE/om/server_r5.om"; } | "$OMC" > "$HERE/bin/omega-million.tmp"
+  { printf 'om2 release\n'; cat "$HERE/om/bench_wire.om"; } | "$OMC" > "$HERE/bin/bench_wire.tmp"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/omega_stateless.om"; } | "$OMC" > "$HERE/bin/omega-stateless.tmp"
+  { printf 'om2 release\n'; cat "$HERE/om/sha256_hmac.om" "$HERE/om/bench_stateless.om"; } | "$OMC" > "$HERE/bin/bench-stateless.tmp"
 fi
-chmod +x "$HERE/bin/omega-million" "$HERE/bin/bench_wire" "$HERE/bin/omega-stateless" "$HERE/bin/bench-stateless"
+chmod +x "$HERE/bin/omega-million.tmp" "$HERE/bin/bench_wire.tmp" "$HERE/bin/omega-stateless.tmp" "$HERE/bin/bench-stateless.tmp"
+mv -f "$HERE/bin/omega-million.tmp" "$HERE/bin/omega-million"
+mv -f "$HERE/bin/bench_wire.tmp" "$HERE/bin/bench_wire"
+mv -f "$HERE/bin/omega-stateless.tmp" "$HERE/bin/omega-stateless"
+mv -f "$HERE/bin/bench-stateless.tmp" "$HERE/bin/bench-stateless"

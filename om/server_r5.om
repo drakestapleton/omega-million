@@ -20,9 +20,12 @@ const R5_PAR_SZ ulong 20480
 const R5_DEF_CAP ulong 65536
 const R5_DEF_MASK ulong 65535
 const R5_IDLE_S uint 90
-const R5_BACKLOG int 8192
+const R5_BACKLOG int 65535
 const R5_HDR_PAD ulong 160
-const R5_ACC_DEPTH ulong 32
+const R5_ACC_DEPTH ulong 128
+const UTAG_M1_TICK ulong 12
+
+global g_m1_ts uchar 16
 
 global g_env uchar 2048
 global g_host_ip uchar 4
@@ -121,12 +124,14 @@ text t_h_close "Connection: close"
 
 text t_p_health "/health"
 text t_p_feed "/feed"
+text t_p_feed_ranked "/feed/ranked"
 text t_p_posts "/posts"
 text t_p_posts_sl "/posts/"
 text t_p_like "/like"
 text t_p_om_sl "/om/"
 text t_p_om_health "/om/health"
 text t_p_om_feed "/om/feed"
+text t_p_om_rank "/om/rank"
 text t_p_om_posts "/om/posts"
 text t_p_om_posts_sl "/om/posts/"
 text t_hn_cl "content-length"
@@ -315,9 +320,11 @@ fn parse_db_url off ulong n ulong to void
   while lt p e bound 32
     if eq get g_env p 58
       if lt add p 2 e
-        if and eq get g_env add p 1 47 eq get g_env add p 2 47
-          p = add p 3
-          break
+        if eq get g_env add p 1 47
+          if eq get g_env add p 2 47
+            p = add p 3
+            break
+          end
         end
       end
     end
@@ -374,9 +381,18 @@ fn init_defaults to void
   put g_workers 0 1
   put g_gzip_on 0 1
   put g_nopin 0 0
+  put g_gb10r_on 0 0
   put g_lfd1 0 int -1
   put g_lfd2 0 int -1
   put g_one 0 uchar 1
+  for i ulong 16
+    put g_m1_ts i uchar 0
+  end
+  note 1ms = 1,000,000 ns = 0x000F4240 LE at g_m1_ts[8..11]
+  put g_m1_ts 8 uchar 64
+  put g_m1_ts 9 uchar 66
+  put g_m1_ts 10 uchar 15
+  put g_m1_ts 11 uchar 0
   pgu_init_lanes
 end
 
@@ -473,6 +489,11 @@ fn load_env to void
         pl = len t_env_np
         v = parse_u64_env pl sub un pl
         put g_nopin 0 v
+      end
+      if env_starts t_env_gb10r un
+        pl = len t_env_gb10r
+        v = parse_u64_env pl sub un pl
+        put g_gb10r_on 0 v
       end
       if env_starts t_env_memo un
         pl = len t_env_memo
@@ -653,7 +674,8 @@ fn r5_conn_close slot ulong to void
       put g_cbuf slot ushort 65535
     end
     put g_cst slot uchar 0
-    ng = and add ulong get g_cgen slot 1 268435455
+    cg = ulong get g_cgen slot
+    ng = and add cg 1 268435455
     if eq ng 0
       ng = 1
     end
@@ -789,7 +811,13 @@ fn r5_send_sync_buf slot ulong gen ulong soff ulong tot ulong to void
     r5_conn_close slot
     ret
   end
-  r5_on_send_done slot gen fd get g_clast slot
+  cf = ulong get g_cflg slot
+  if eq and cf 1 0
+    r5_conn_close slot
+    ret
+  end
+  put g_cst slot uchar 1
+  ur_push_cli_poll slot gen fd
 end
 
 fn r5_emit_lpool_gz slot ulong gen ulong lidx ulong blen ulong to void
@@ -1425,8 +1453,10 @@ end
 fn r5_memo_reply_feed slot ulong gen ulong is_om ulong to void
   flg = ulong get g_cflg slot
   wgz = ulong 0
-  if and eq get g_gzip_on 0 1 ne and flg 2 0
-    wgz = 1
+  if eq get g_gzip_on 0 1
+    if ne and flg 2 0
+      wgz = 1
+    end
   end
   rc = memo_read_feed is_om wgz
   if eq rc 2
@@ -1473,14 +1503,31 @@ fn r5_memo_reply_health slot ulong gen ulong is_om ulong to void
   r5_reply_client slot gen 200
 end
 
-fn r5_m1_reply_one idx ulong wal_ok bool to void
+fn ur_push_m1_tick to void
+  if ne get g_memo_tarm 0 0
+    ret
+  end
+  put g_memo_tarm 0 1
+  ur_ensure_sq
+  rc = urpush g_ur_ring 0 128 UR_OP_TIMEOUT int -1 g_m1_ts 0 1 uint 0 shl UTAG_M1_TICK 60
+  if lt rc 0
+    x = ur_reap_to_sw uint 0
+    rc = urpush g_ur_ring 0 128 UR_OP_TIMEOUT int -1 g_m1_ts 0 1 uint 0 shl UTAG_M1_TICK 60
+  end
+  put g_ur_sqp 0 add get g_ur_sqp 0 1
+end
+
+fn r5_m1_reply_slot seq ulong to void
+  idx = and seq MEMO_RING_MASK
+  soff = memo_ring_slot get g_memo_wid 0 seq
+  h = get g_memo_h 0
+  pid = mapget h add soff 16 8
+  res = mapget h add soff 40 8
   slot = get g_m1_slot idx
   gen = get g_m1_gen idx
   is_om = ulong get g_m1_isom idx
   kd = ulong get g_m1_kind idx
-  res = ulong get g_m1_res idx
-  pid = get g_m1_pid idx
-  if not wal_ok
+  if eq res 3
     if eq is_om 1
       omf_reset 255 50 0
     else
@@ -1538,40 +1585,60 @@ fn r5_m1_reply_one idx ulong wal_ok bool to void
   end
 end
 
-fn r5_m1_flush_batch to void
-  n = get g_m1_n 0
-  if eq n 0
+fn r5_m1_reap_done to void
+  dh = memo_ring_done_head
+  cpufence
+  rp = get g_memo_reaped 0
+  while lt rp dh bound 64
+    r5_m1_reply_slot rp
+    rp = add rp 1
+  end
+  put g_memo_reaped 0 rp
+end
+
+fn r5_m1_wait_room to void
+  if lt sub get g_memo_ptail 0 get g_memo_reaped 0 MEMO_RING_SLOTS
     ret
   end
-  wal_ok = memo_m1_commit_all
-  put g_m1_n 0 0
-  for i ulong n bound 64
-    r5_m1_reply_one i wal_ok
+  for tries ulong 20000
+    r5_m1_reap_done
+    if lt sub get g_memo_ptail 0 get g_memo_reaped 0 MEMO_RING_SLOTS
+      ret
+    end
+    if lt tries 256
+      cpurelax
+    else
+      sl = sleepns 10000
+    end
   end
 end
 
 fn r5_m1_enq_create slot ulong gen ulong is_om ulong to void
-  if ge get g_m1_n 0 64
-    r5_m1_flush_batch
-  end
-  idx = get g_m1_n 0
-  put g_m1_kind idx uchar 1
-  put g_m1_isom idx uchar is_om
-  put g_m1_slot idx slot
-  put g_m1_gen idx gen
-  put g_m1_uid idx get g_jwt_uid 0
-  put g_m1_pid idx 0
+  r5_m1_wait_room
   bl = get g_post_blen 0
   if gt bl 2048
     bl = 2048
   end
-  put g_m1_blen idx bl
-  bbase = mul idx 2048
-  for i ulong bl bound 2048
-    put g_m1_body add bbase i get g_post_body i
-  end
-  put g_m1_n 0 add idx 1
+  seq = memo_m1_push 1 get g_jwt_uid 0 0 bl
+  idx = and seq MEMO_RING_MASK
+  put g_m1_kind idx uchar 1
+  put g_m1_isom idx uchar is_om
+  put g_m1_slot idx slot
+  put g_m1_gen idx gen
   put g_cst slot uchar 3
+  ur_push_m1_tick
+end
+
+fn r5_m1_enq_like slot ulong gen ulong pid ulong is_om ulong to void
+  r5_m1_wait_room
+  seq = memo_m1_push 2 get g_jwt_uid 0 pid 0
+  idx = and seq MEMO_RING_MASK
+  put g_m1_kind idx uchar 2
+  put g_m1_isom idx uchar is_om
+  put g_m1_slot idx slot
+  put g_m1_gen idx gen
+  put g_cst slot uchar 3
+  ur_push_m1_tick
 end
 
 note ---- Dual-mode route dispatcher (JSON + Pure-Omega /om/* OMFD01) ----
@@ -1669,19 +1736,7 @@ fn r5_dispatch_like slot ulong gen ulong idoff ulong is_om ulong to void
     ret
   end
   if eq get g_memo_mode 0 1
-    if ge get g_m1_n 0 64
-      r5_m1_flush_batch
-    end
-    idx = get g_m1_n 0
-    put g_m1_kind idx uchar 2
-    put g_m1_isom idx uchar is_om
-    put g_m1_slot idx slot
-    put g_m1_gen idx gen
-    put g_m1_uid idx get g_jwt_uid 0
-    put g_m1_pid idx pid
-    put g_m1_blen idx 0
-    put g_m1_n 0 add idx 1
-    put g_cst slot uchar 3
+    r5_m1_enq_like slot gen pid is_om
     ret
   end
   put g_cst slot uchar 3
@@ -1695,10 +1750,31 @@ fn r5_dispatch_like slot ulong gen ulong idoff ulong is_om ulong to void
   end
 end
 
+fn r5_rank_uid to ulong
+  if gt get g_auth_len 0 0
+    if eq verify_jwt 0
+      ret get g_jwt_uid 0
+    end
+  end
+  ret 0
+end
+
 fn r5_dispatch_om slot ulong gen ulong to void
-  put g_cflg slot uchar or ulong get g_cflg slot 4
+  cf = ulong get g_cflg slot
+  put g_cflg slot uchar or cf 4
   m = get g_rmeth 0
   if eq m 1
+    if path_eq t_p_om_rank
+      if eq get g_gb10r_on 0 1
+        if gb10_rank_feed_omf r5_rank_uid
+          r5_reply_client slot gen 200
+          ret
+        end
+      end
+      omf_reset 255 53 0
+      r5_reply_client slot gen 503
+      ret
+    end
     if path_eq t_p_om_health
       if eq get g_memo_mode 0 1
         r5_memo_reply_health slot gen 1
@@ -1792,6 +1868,17 @@ fn r5_dispatch_req slot ulong gen ulong to void
         set_err_json t_e_deg
         r5_reply_client slot gen 503
       end
+      ret
+    end
+    if path_eq t_p_feed_ranked
+      if eq get g_gb10r_on 0 1
+        if gb10_rank_feed_json r5_rank_uid
+          r5_reply_client slot gen 200
+          ret
+        end
+      end
+      set_err_json t_e_deg
+      r5_reply_client slot gen 503
       ret
     end
     if path_eq t_p_feed
@@ -2072,7 +2159,8 @@ fn r5_on_cli_recv slot ulong gen ulong ridx ulong res int now_s uint to void
 end
 
 fn r5_on_send_done slot ulong gen ulong fd int now_s uint to void
-  keep = and ulong get g_cflg slot 1
+  cf = ulong get g_cflg slot
+  keep = and cf 1
   if eq keep 0
     r5_conn_close slot
     ret
@@ -2178,12 +2266,15 @@ fn r5_drain_deferred now_s uint to void
     if not pgu_read_has_room
       ret
     end
-    slot = ulong get g_def_q and hd R5_DEF_MASK
+    didx = and hd R5_DEF_MASK
+    slot = ulong get g_def_q didx
     put g_def_head 0 add hd 1
-    if and lt slot R5_MAX_CONNS eq get g_cst slot 5
-      fd = get g_cfd slot
-      if ge fd 0
-        r5_issue_cli_recv slot ulong get g_cgen slot fd now_s
+    if lt slot R5_MAX_CONNS
+      if eq get g_cst slot 5
+        fd = get g_cfd slot
+        if ge fd 0
+          r5_issue_cli_recv slot ulong get g_cgen slot fd now_s
+        end
       end
     end
   end
@@ -2271,6 +2362,10 @@ fn r5_handle_cqe ud ulong res int now_s uint can_rd ulong to void
     ur_push_timer
     ret
   end
+  if eq tag UTAG_M1_TICK
+    put g_memo_tarm 0 0
+    ret
+  end
 end
 
 fn r5_bind_port port ulong to int
@@ -2319,7 +2414,7 @@ end
 fn worker_setup wid ulong to bool
   r5_pin_cpu wid
   if ne get g_memo_mode 0 0
-    memo_worker_init_lock
+    memo_worker_init wid
   end
   init_worker_tables
   rfd = urinit g_ur_ring 0 128 UR_ENTRIES UR_FLAGS
@@ -2335,7 +2430,8 @@ fn worker_setup wid ulong to bool
     ur_push_accept 1
   end
   p2 = get g_port2 0
-  if and gt p2 0 ne p2 get g_port1 0
+  p1 = get g_port1 0
+  if and gt p2 0 ne p2 p1
     l2 = r5_bind_port p2
     if lt l2 0
       ret false
@@ -2386,7 +2482,10 @@ fn worker_loop wid ulong to int
       r5_drain_deferred now_s
     end
     if eq get g_memo_mode 0 1
-      r5_m1_flush_batch
+      r5_m1_reap_done
+      if lt get g_memo_reaped 0 get g_memo_ptail 0
+        ur_push_m1_tick
+      end
     end
     pgu_flush_all
   end
@@ -2396,11 +2495,20 @@ end
 fn main to int
   put g_start_ns 0 monons
   load_env
+  sh_init
+  wxok = wxsh_init_blk
   if not memo_init_boot
     w = write 2 t_msg_berr 0 len t_msg_berr
     ret 1
   end
+  gbok = gb10_rank_init
   nw = get g_workers 0
+  if ne get g_memo_mode 0 0
+    cpid = fork
+    if eq cpid 0
+      ret memo_committer_loop nw
+    end
+  end
   if le nw 1
     w = write 2 t_msg_up 0 len t_msg_up
     ret worker_loop 0

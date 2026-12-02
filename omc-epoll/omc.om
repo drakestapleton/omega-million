@@ -1107,7 +1107,7 @@ end
 if or or eq c 222 eq c 224 or eq c 245 eq c 246
 ret 8
 end
-if and ge c 247 le c 253
+if and ge c 247 le c 254
 ret 8
 end
 ret 0
@@ -3724,6 +3724,9 @@ ret 252
 end
 if eq w 119212746176631
 ret 253
+end
+if eq w 31644410137770103
+ret 254
 end
 if eq get om2 0 0
 ret 0
@@ -10923,6 +10926,28 @@ emit 3573759967
 hreturn dst x
 ret
 end
+if eq c 254
+harg x 2 9
+e1 = harray x 1
+a_p 77 add x 23 e1
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 3 5
+save
+hload x 2 10
+mcheck
+basearg 0 a_g 77 add x 23
+loadarg 16 1 a_g 77 add x 24
+e3 2332033024 0 0 16
+loadarg 1 1 a_g 77 add x 25
+hload x 3 2
+emit 2847898621
+emit 3594453408
+emit 2831252477
+hreturn dst x
+put rt 0 5
+ret
+end
 harg x 0 9
 harg x 1 5
 harg x 2 5
@@ -12934,7 +12959,7 @@ if or eq c 250 eq c 251
 hudp c dst x
 ret
 end
-if or eq c 252 eq c 253
+if and ge c 252 le c 254
 mtinit
 hwx c dst x
 ret
@@ -13709,7 +13734,7 @@ if or or and ge c 228 le c 232 or eq c 233 eq c 235 and ge c 236 le c 243
 hostval c dst
 ret
 end
-if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 253
+if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 254
 hostval c dst
 ret
 end
@@ -22519,6 +22544,25 @@ xhcall 10
 xhdone dst x 0
 ret
 end
+if eq c 254
+harg x 2 9
+e1 = harray x 1
+a_p 77 add x 23 e1
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+harg x 3 5
+xhbegin
+xha x 2 10
+xhmcheck
+xrr 137 11 8
+xhb 7 a_g 77 add x 23 a_g 77 add x 24
+xhs 6 a_g 77 add x 25
+xha x 3 2
+xb 65 255 211
+xhdone dst x 0
+put rt 0 5
+ret
+end
 harg x 0 9
 harg x 1 5
 harg x 2 5
@@ -23919,7 +23963,7 @@ if or eq c 250 eq c 251
 xhudp c dst x
 ret
 end
-if or eq c 252 eq c 253
+if and ge c 252 le c 254
 mtinit
 xhwx c dst x
 ret
