@@ -9027,6 +9027,15 @@ end
 if eq n 68
 dn = ulong 154
 end
+if eq n 215
+dn = ulong 73
+end
+if eq n 222
+dn = ulong 197
+end
+if eq n 226
+dn = ulong 74
+end
 if eq n 56
 dn = ulong 5
 emit 2852193248
@@ -11346,7 +11355,7 @@ if eq get progmode 0 0
 mload 15 7 31
 mimmed 2432696320 15 15 32
 else
-matconst 15 get maptab 0
+mataddr 15 get maptab 0
 end
 e3 2332033024 11 11 15
 mload 14 11 2
@@ -11517,7 +11526,7 @@ e3 3942645760 31 14 15
 trapc 8 3
 mimmed 2432696320 9 9 32
 else
-matconst 9 get maptab 0
+mataddr 9 get maptab 0
 end
 matconst 10 1
 head = get oc 0
@@ -11552,7 +11561,15 @@ else
 matconst 0 0
 end
 matconst 2 acc
+if ne get xmac 0 0
+if ge mode 32
+matconst 3 or sub mode 32 4096
+else
 matconst 3 mode
+end
+else
+matconst 3 mode
+end
 hsys 222
 mimmed 4043309056 31 0 0
 failed = mbranch 11
@@ -11604,6 +11621,11 @@ patch19 exact get oc 0
 a_p 77 add x 23 wrong
 end
 mstore 0 9 0
+if ne get xmac 0 0
+if eq c 167
+hload x 2 1
+end
+end
 mstore 1 9 1
 mimmed 2432696320 11 11 1
 mstore 11 9 2
@@ -12702,6 +12724,15 @@ if or eq c 136 eq c 137
 okm = ulong 1
 end
 if or eq c 161 eq c 162
+okm = ulong 1
+end
+if or or eq c 167 eq c 168 or eq c 169 eq c 170
+okm = ulong 1
+end
+if or eq c 174 eq c 175
+okm = ulong 1
+end
+if and ge c 252 le c 254
 okm = ulong 1
 end
 if eq okm 0

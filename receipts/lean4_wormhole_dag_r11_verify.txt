@@ -1,0 +1,56 @@
+Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+0441c58b039e52fe06f7d63f8b0ecad2bf5084469c54470dfa887632b901d6da  /home/drakestapleton/work/om-r11-stage/formal-verifier/OmegaWormholeSkillDagLaw.lean
+EXIT_CODE=0
+'OmegaWormholeSkillDagLaw.cross_isa_op_k0_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.cross_isa_op_k1_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.cross_isa_op_k2_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.cross_isa_op_k3_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.cross_isa_single_op_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.cross_isa_gene_list_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.cross_isa_dag_digest_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeSkillDagLaw.wx_code_size_bounds_both_isas' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.isa_stencil_forbids_privileged_opcodes' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.neg_ctrl_cross_isa_wrong_shift_diverges' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OmegaWormholeSkillDagLaw.neg_ctrl_x86_syscall_opcode_rejected' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.neg_ctrl_x86_int80_opcode_rejected' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.neg_ctrl_arm64_svc_opcode_rejected' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.neg_ctrl_gene_exceeds_512b_slot' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.expandRound_compressRound_id' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.expandAll_compressAll_id' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.mdl_h2_strict_rank_descent' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.mdl_h2_two_round_rank_descent' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.mdl_equal_budget_dual_slot_2mib_fit' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.ombs01_bloat_refused_all_quorums' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.neg_ctrl_mdl_bloat_occ2_refused_7of7' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_mdl_nonfresh_sym_breaks_invertibility' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_mdl_3slot_48macro_overflows_2mib' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_mdl_carry_drift_refused' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.topo_ordered_no_self_loop' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.topo_ordered_no_2cycle' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.topo_ordered_path_strictly_increasing' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.topo_ordered_acyclic_any_length' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.monotonic_cap_containment' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.omsk01_cycle_rc84' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.omsk01_depth_rc85' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.omsk01_cap_rc86' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.omsk01_poison_rc89' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.omsk01_rc0_implies_all_safe' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.canonical_4_skills_all_pass_omsk01' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_dag_cycle_rc84' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_dag_depth9_rc85' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_dag_cap_escalation_rc86' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_dag_poison_subgene_rc89' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_dag_skip_cycle_check_admits_loop' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.gb10_dag_full_workload_geometry_exact' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.gb10_dag_malicious_quarantine_separation' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.gb10_dag_fail_closed_fault' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.gb10_dag_fail_closed_xid' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.gb10_dag_fail_closed_sentinel' depends on axioms: [propext]
+'OmegaWormholeSkillDagLaw.gb10_dag_fail_closed_microkernel' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeSkillDagLaw.neg_ctrl_gb10_512b_not_full_workload' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_gb10_malicious_dag_missed_high_thresh' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_gb10_clean_dag_fp_low_thresh' does not depend on any axioms
+'OmegaWormholeSkillDagLaw.neg_ctrl_gb10_nonzero_fault_or_xid_rejected' does not depend on any axioms
+AUDIT_PASS: 0 errors, 0 warnings, 0 sorryAx/native_decide/ofReduceBool/trustCompiler
