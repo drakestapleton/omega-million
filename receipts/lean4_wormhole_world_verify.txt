@@ -1,0 +1,58 @@
+Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+3a052cac8ac6aa5d480464552e71675d3dbaaebf5a745fb32769dd621e1f40e3  /home/drakestapleton/work/om-r10-stage/formal-verifier/OmegaWormholeWorldLaw.lean
+EXIT_CODE=0
+'OmegaWormholeWorldLaw.trillion_droid_3tier_capacity' does not depend on any axioms
+'OmegaWormholeWorldLaw.droid_addr_decode_encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeWorldLaw.droid_addr_encode_decode' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.droid_addr_encode_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeWorldLaw.global_specialists_exact' does not depend on any axioms
+'OmegaWormholeWorldLaw.bitmap_1b_exact_density' does not depend on any axioms
+'OmegaWormholeWorldLaw.bitmap_coord_in_bounds_and_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeWorldLaw.neg_ctrl_32bit_underaddresses_trillion' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_address_collision' does not depend on any axioms
+'OmegaWormholeWorldLaw.omgw01_mtu1500_and_syscall_batch_exact' does not depend on any axioms
+'OmegaWormholeWorldLaw.omgw01_any_valid_gene_batch_fits_mtu' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.omgene_kraft_sum_unity' does not depend on any axioms
+'OmegaWormholeWorldLaw.wx_4k_page_packing_exact' does not depend on any axioms
+'OmegaWormholeWorldLaw.wx_slot_offset_in_page' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.safe_stencil_terminates_linear' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.safe_stencil_forbids_svc_mem_loop' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.neg_ctrl_89_genes_mtu_overflow' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_untagged_gene16_prefixes_gene24' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_syscall_opcode_rejected' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.dual_slot_2mib_l2_fit_exact' does not depend on any axioms
+'OmegaWormholeWorldLaw.mdl_strict_rank_descent' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.ombs01_valid_witness_accepted' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.ombs01_bloat_refused_regardless_of_quorum' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.dual_epoch_dispatch_zero_desync' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeWorldLaw.neg_ctrl_colluding_quorum_bloat_refused' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_3slot_swarm_overflows_2mib_l2' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_epoch_drift_mismatch' does not depend on any axioms
+'OmegaWormholeWorldLaw.wx_mutual_exclusion' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.four_layer_fail_closed_zero_poison_exec' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.admit_gene_wx_implies_all_guards' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.wx_rotate_once_preserves_inv' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.wx_rotateN_preserves_inv' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.wx_100_rotations_zero_fd_leak_and_stale_revoked' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.neg_ctrl_skip_hmac_admits_forgery' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_skip_omh08_admits_corrupted_gene' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_rwx_gene_page_violation' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_fd_leak_100_rotations' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.goldilocks_prime_exact' does not depend on any axioms
+'OmegaWormholeWorldLaw.world_agg_comm' does not depend on any axioms
+'OmegaWormholeWorldLaw.world_agg_assoc' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.world_agg_zero_right' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.world_3level_continent_permutation_invariant' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.world_root_tamper_sensitive' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.omae03_partition_heal_convergence' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.neg_ctrl_nonassoc_world_root' does not depend on any axioms
+'OmegaWormholeWorldLaw.gb10_full_workload_geometry_exact' does not depend on any axioms
+'OmegaWormholeWorldLaw.gb10_poison_threshold_separation' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeWorldLaw.gb10_fail_closed_on_fault' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.gb10_fail_closed_on_xid' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.gb10_fail_closed_on_bad_sentinel' depends on axioms: [propext]
+'OmegaWormholeWorldLaw.neg_ctrl_512b_microkernel_not_full_workload' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_poison_missed_high_thresh' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_clean_fp_low_thresh' does not depend on any axioms
+'OmegaWormholeWorldLaw.neg_ctrl_gpu_fault_admit' does not depend on any axioms
+AUDIT_PASS: 0 errors, 0 warnings, 0 sorryAx/native_decide/ofReduceBool/trustCompiler
