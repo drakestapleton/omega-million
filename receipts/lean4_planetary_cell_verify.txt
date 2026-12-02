@@ -1,0 +1,33 @@
+'OmegaPlanetaryDroidCellLaw.supercell_5632_frames_per_syscall_exact' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.supercell_frame_idx_in_bounds' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.supercell_frame_idx_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.supercell_pkt_offset_in_slab' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.cell_agg_comm' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.cell_agg_assoc' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.hierarchical_two_level_permutation_invariant' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.hierarchical_root_tamper_sensitive' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.wx_r9_mutual_exclusion' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.wx_rotate_once_preserves_inv' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.wx_rotateN_preserves_inv' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.wx_100_rotations_zero_rwx_zero_fd_leak' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.wx_100_rotations_revokes_all_prior_epochs' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.omdn01_valid_receipt_exits_0' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.omdn01_1bit_payload_tamper_exits_1' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.omdn01_invalid_ed25519_sig_exits_1' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.gb10_sentinel_geometry_valid' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.gb10_sentinel_byzantine_100pct_detected' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.gb10_sentinel_clean_0pct_false_positive' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.gb10_sentinel_exact_separation' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.gb10_sentinel_fault_fails_closed' depends on axioms: [propext]
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_syscall_frame_overflow' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_supercell_mtu_overflow' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_nonassoc_cell_agg' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_zero_root_blind' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_rwx_during_soak' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_fd_leak_100_rotations' depends on axioms: [propext, Quot.sound]
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_stale_epoch_after_100' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_tampered_omdn01_accept' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_unsigned_credit_mint' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_byzantine_missed_high_thresh' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_clean_false_positive_low_thresh' does not depend on any axioms
+'OmegaPlanetaryDroidCellLaw.neg_ctrl_sentinel_fault_admit' does not depend on any axioms

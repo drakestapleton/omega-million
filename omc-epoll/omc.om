@@ -1107,7 +1107,7 @@ end
 if or or eq c 222 eq c 224 or eq c 245 eq c 246
 ret 8
 end
-if and ge c 247 le c 254
+if and ge c 247 le c 256
 ret 8
 end
 ret 0
@@ -3727,6 +3727,12 @@ ret 253
 end
 if eq w 31644410137770103
 ret 254
+end
+if eq w 8530773661122061429
+ret 255
+end
+if eq w 7236833197478143093
+ret 256
 end
 if eq get om2 0 0
 ret 0
@@ -10892,6 +10898,117 @@ spadd 16
 hreturn dst x
 end
 
+note udpbrecv (255): udpbrecv fd BUF boff bsz META moff msz stride count flags -> long (SYS_recvmmsg 243)
+note udpbsend (256): udpbsend fd BUF boff bsz META moff msz stride count flags -> long (SYS_sendmmsg 269)
+fn hudpb c ulong dst ulong x ulong to void
+wf = ulong 0
+if eq c 255
+wf = 1
+end
+harg x 2 8
+e1 = harray x wf
+a_p 77 add x 23 e1
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+e2 = harray x wf
+a_p 77 add x 26 e2
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+harg x 3 5
+harg x 4 5
+harg x 5 8
+save
+hload x 2 0
+basearg 1 a_g 77 add x 23
+loadarg 16 1 a_g 77 add x 24
+e3 2332033024 1 1 16
+loadarg 2 1 a_g 77 add x 25
+basearg 4 a_g 77 add x 26
+loadarg 16 1 a_g 77 add x 27
+e3 2332033024 4 4 16
+loadarg 5 1 a_g 77 add x 28
+hload x 3 6
+hload x 4 7
+hload x 5 3
+emit 4043374847
+trapc 8 3
+matconst 15 65536
+e3 3942645760 31 6 15
+trapc 8 3
+emit 2600893679
+emit 3943628895
+trapc 3 3
+emit 3548113135
+emit 3943628991
+trapc 3 3
+spsub 5120
+stkchk
+emit 4043309311
+p0 = get oc 0
+emit 1409286144
+emit 2432697321
+emit 2436892650
+emit 2852389870
+emit 2852586475
+matconst 12 16
+matconst 13 1
+lp = get oc 0
+emit 4177527105
+if eq c 255
+emit 4177528134
+else
+emit 3107983503
+emit 3943039487
+trapc 8 3
+emit 4177528143
+end
+emit 4177527076
+emit 3103787308
+emit 3103788351
+emit 4177529130
+emit 4177530157
+emit 4177531199
+emit 4177532223
+emit 4177533247
+emit 4177534271
+emit 2332426273
+emit 2432729220
+emit 2432762153
+emit 2432713034
+emit 4043310443
+emit or 1409286145 shl bdisp get oc 0 lp 19 5
+emit 2432697313
+emit 2852586466
+if eq c 255
+emit 2854159332
+hsys 243
+emit 4043309087
+p1 = get oc 0
+emit 1409286157
+emit 2432697321
+emit 2853045220
+emit 2852127723
+plp = get oc 0
+emit 3107993903
+emit 3103789199
+emit 2432762153
+emit 2432729220
+emit 4043310443
+emit or 1409286145 shl bdisp get oc 0 plp 19 5
+patch19 p1 get oc 0
+else
+hsys 269
+end
+p2 = get oc 0
+emit 335544320
+patch19 p0 get oc 0
+matconst 0 0
+d = bdisp p2 get oc 0 26
+wrword p2 or 335544320 d
+spadd 5120
+hreturn dst x
+end
+
 note wxseal (252): wxseal handle bytes -> long (SYS_mprotect 226 PROT_READ|PROT_EXEC + ARM64 DC CVAU/IC IVAU/ISB)
 note wxcall (253): wxcall handle a0 a1 a2 -> ulong (BLR sealed RX handle)
 fn hwx c ulong dst ulong x ulong to void
@@ -12959,6 +13076,10 @@ if or eq c 250 eq c 251
 hudp c dst x
 ret
 end
+if or eq c 255 eq c 256
+hudpb c dst x
+ret
+end
 if and ge c 252 le c 254
 mtinit
 hwx c dst x
@@ -13734,7 +13855,7 @@ if or or and ge c 228 le c 232 or eq c 233 eq c 235 and ge c 236 le c 243
 hostval c dst
 ret
 end
-if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 254
+if or or and ge c 216 le c 219 eq c 234 and ge c 245 le c 256
 hostval c dst
 ret
 end
@@ -22530,6 +22651,115 @@ xhcall 45
 xhdone dst x 16
 end
 
+fn xhudpb c ulong dst ulong x ulong to void
+wf = ulong 0
+if eq c 255
+wf = 1
+end
+harg x 2 8
+e1 = harray x wf
+a_p 77 add x 23 e1
+a_p 77 add x 24 a_g 77 add x 21
+a_p 77 add x 25 a_g 77 add x 22
+e2 = harray x wf
+a_p 77 add x 26 e2
+a_p 77 add x 27 a_g 77 add x 21
+a_p 77 add x 28 a_g 77 add x 22
+harg x 3 5
+harg x 4 5
+harg x 5 8
+xhbegin
+xha x 2 7
+xhb 6 a_g 77 add x 23 a_g 77 add x 24
+xhs 2 a_g 77 add x 25
+xhb 8 a_g 77 add x 26 a_g 77 add x 27
+xhs 9 a_g 77 add x 28
+xha x 3 12
+xha x 4 13
+xha x 5 10
+xhcmp 13 64
+xtrap 8 3
+xhcmp 12 65536
+xtrap 8 3
+xrr 137 0 13
+xb 73 15 175
+emitb 196
+xrr 57 2 0
+xtrap 3 3
+xrr 137 0 13
+xb 72 193 224
+emitb 5
+xrr 57 9 0
+xtrap 3 3
+xsp 1 5120
+xrr 133 13 13
+p0 = xbranch 0
+xrr 137 9 4
+xrr 137 15 4
+xhadd 15 4096
+xrr 137 14 8
+xrr 137 1 13
+lp = get oc 0
+xmem 137 6 15 0
+if eq c 255
+xmem 137 12 15 8
+else
+xhraw 0 8 16 4
+xrr 57 0 12
+xtrap 8 3
+xmem 137 0 15 8
+end
+xmem 137 8 9 0
+ximm 0 16
+xhput 0 9 8 4
+ximm 0 0
+xhput 0 9 12 4
+xmem 137 15 9 16
+ximm 0 1
+xmem 137 0 9 24
+ximm 0 0
+xmem 137 0 9 32
+xmem 137 0 9 40
+xmem 137 0 9 48
+xmem 137 0 9 56
+xrr 1 6 12
+xhadd 8 32
+xhadd 9 64
+xhadd 15 16
+xhsub 1 1
+xrr 133 1 1
+pb = xbranch 1
+xpatch pb lp
+xrr 137 6 4
+xrr 137 2 13
+if eq c 255
+ximm 8 0
+xhcall 299
+xhcmp 0 0
+p1 = xbranch 13
+xrr 137 9 4
+xrr 137 8 14
+xrr 137 1 0
+plp = get oc 0
+xhraw 11 9 56 4
+xhput 11 8 16 4
+xhadd 9 64
+xhadd 8 32
+xhsub 1 1
+xrr 133 1 1
+pb2 = xbranch 1
+xpatch pb2 plp
+xpatch p1 get oc 0
+else
+xhcall 307
+end
+p2 = xbranch 14
+xpatch p0 get oc 0
+ximm 0 0
+xpatch p2 get oc 0
+xhdone dst x 5120
+end
+
 fn xhwx c ulong dst ulong x ulong to void
 if eq c 252
 harg x 0 9
@@ -23961,6 +24191,10 @@ ret
 end
 if or eq c 250 eq c 251
 xhudp c dst x
+ret
+end
+if or eq c 255 eq c 256
+xhudpb c dst x
 ret
 end
 if and ge c 252 le c 254

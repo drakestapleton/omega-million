@@ -1,0 +1,45 @@
+'OmegaTrillionDroidFabricLaw.ombg01_88_frames_exact_mtu_fit' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.ombg01_any_valid_batch_fits_mtu' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.ombg01_frame_offset_in_bounds' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.udpb_syscall_batch_and_frames_bound' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.droid_bitmap_exact_1_bit_per_droid' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.droid_bitmap_byte_and_bit_in_bounds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OmegaTrillionDroidFabricLaw.droid_bitmap_coord_injective' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.droid_bad_mac_returns_401' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.droid_seen_in_epoch_returns_409' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.droid_stale_epoch_returns_409' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.droid_fresh_in_epoch_returns_200' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.codebook_bands_pairwise_disjoint' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'OmegaTrillionDroidFabricLaw.unverified_never_stop' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.verified_emerg_code_emits_stop' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.fabric_root_comm' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.fabric_root_assoc' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.quarantined_peer_cannot_mutate_root' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.tampered_delta_preserves_fabric_root' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.repeated_tamper_triggers_quarantine' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.omae02_cascading_two_continent_heal' depends on axioms: [Quot.sound]
+'OmegaTrillionDroidFabricLaw.omae02_cascading_root_order_invariant' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.gb10_router_full_workload_geometry' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.gb10_router_healthy_admitted' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.gb10_router_fault_rejected' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.gb10_router_bad_mac_rejected' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.gb10_router_shard_in_bounds' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.horizontal_scaling_sufficient' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.horizontal_scaling_minimal' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.horizontal_scaling_concrete_milestones' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_ombg01_mtu_overflow' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_udpb_batch_overflow' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_droid_bitmap_oob' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_droid_replay_accept' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_forged_emerg_stop' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_replayed_emerg_stop' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_byzantine_unquarantined' depends on axioms: [propext, Quot.sound]
+'OmegaTrillionDroidFabricLaw.neg_ctrl_unhealed_two_continent_split' depends on axioms: [propext]
+'OmegaTrillionDroidFabricLaw.neg_ctrl_gb10_fault_route' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_gb10_microkernel_route' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_underprovisioned_trillion' does not depend on any axioms
+'OmegaTrillionDroidFabricLaw.neg_ctrl_zero_rate_impossible' depends on axioms: [propext, Quot.sound]
