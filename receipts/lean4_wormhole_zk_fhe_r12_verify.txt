@@ -1,0 +1,58 @@
+Lean (version 4.36.0, aarch64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+3a6d171ce75605f02eeab29102e4fd56adc1b2a86f176f1af350adcd301dd141  /home/drakestapleton/work/om-r12-stage/formal-verifier/OmegaWormholeZkFheLaw.lean
+EXIT_CODE=0
+'OmegaWormholeZkFheLaw.goldilocks_prime_and_fp2_exact' does not depend on any axioms
+'OmegaWormholeZkFheLaw.fri_dual_soundness_meets_2026_floor' does not depend on any axioms
+'OmegaWormholeZkFheLaw.fri_soundness_monotone_in_queries' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeZkFheLaw.fri_soundness_monotone_in_pow' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeZkFheLaw.fri_ext_deg1_fails_128bit_challenge' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.fri_zero_blowup_fails_johnson_floor' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeZkFheLaw.fri_floor_ok_implies_both_bounds' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_header_proof_nonoverlap' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_stark_ext_deg1_rejected' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_stark_low_queries_q10_rejected' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_stark_small_blowup_rejected' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_stark_zero_pow_q40_rejected' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_stark_skip_johnson_admits_weak_proof' does not depend on any axioms
+'OmegaWormholeZkFheLaw.bfv_hes_v11_params_valid' does not depend on any axioms
+'OmegaWormholeZkFheLaw.bfv_depth2_noise_budget_strict_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OmegaWormholeZkFheLaw.bfv_positive_noise_budget_zero_dec_errors' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.bfv_depth2_zero_dec_errors_all_slots' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeZkFheLaw.bfv_hes_ok_implies_n4096_and_q109' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.bfv_wrong_sk_fails_decryption' does not depend on any axioms
+'OmegaWormholeZkFheLaw.bfv_tampered_ct_fails_decryption' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.bfv_slot_index_in_bounds' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_bfv_n1024_below_hes_floor' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_bfv_n2048_depth2_below_floor' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_bfv_log2q_120_exceeds_hes_ceiling' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_bfv_zero_noise_budget_dec_error' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_bfv_wrong_sk_or_ct_tamper_fails' does not depend on any axioms
+'OmegaWormholeZkFheLaw.omzg01_all_valid_rc0' does not depend on any axioms
+'OmegaWormholeZkFheLaw.omzg01_tamper_gene_digest_rc61' does not depend on any axioms
+'OmegaWormholeZkFheLaw.omzg01_tamper_omh08_rc61' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_tamper_fhe_witness_rc61' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_tamper_stark_proof_rc61' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_tamper_pow_nonce_rc61' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_tamper_param_floor_rc61' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_rc0_implies_all_six_bindings_valid' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.omzg01_forged_credit_always_zero' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.neg_ctrl_omzg01_skip_gene_digest_forges_credit' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_omzg01_skip_omh08_forges_credit' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_omzg01_skip_fhe_witness_forges_credit' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_omzg01_skip_stark_proof_forges_credit' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_omzg01_skip_pow_or_floor_forges_credit' does not depend on any axioms
+'OmegaWormholeZkFheLaw.blind_worker_never_receives_sk' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeZkFheLaw.blind_worker_req_disjoint_from_sk' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.client_aborts_before_decrypt_on_bad_stark' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.gb10_r12_full_workload_geometry_exact' does not depend on any axioms
+'OmegaWormholeZkFheLaw.gb10_r12_4class_quarantine_sum' does not depend on any axioms
+'OmegaWormholeZkFheLaw.gb10_r12_quarantine_exact_separation' depends on axioms: [propext, Quot.sound]
+'OmegaWormholeZkFheLaw.gb10_r12_fail_closed_fault' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.gb10_r12_fail_closed_xid' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.gb10_r12_fail_closed_sentinel' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.neg_ctrl_blind_worker_with_sk_rejected' depends on axioms: [propext]
+'OmegaWormholeZkFheLaw.neg_ctrl_decrypt_before_stark_exposes_oracle' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_gb10_r12_512b_not_full_workload' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_gb10_r12_malicious_missed_high_thresh' does not depend on any axioms
+'OmegaWormholeZkFheLaw.neg_ctrl_gb10_r12_clean_fp_low_thresh' does not depend on any axioms
+AUDIT_PASS: 0 errors, 0 warnings, 0 sorryAx/native_decide/ofReduceBool/trustCompiler
