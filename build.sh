@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Build self-hosted omc-epoll (Stage 1 == Stage 2 fixpoint) + native Rung 5 io_uring omega-million + bench_wire.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"

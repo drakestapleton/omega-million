@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 9 Live 7-Region / 5-Continent OMTN01+OMBG01 Encrypted Federation + 3-Platform Offline Ed25519 Ledger
 # STRICT SAFETY: zero iptables edits, zero service disruptions, mandatory 7/7 teardown.
 set -euo pipefail

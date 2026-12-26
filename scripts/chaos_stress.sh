@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # 5-Attack Hostile Chaos & Fault-Injection Stress Gauntlet (OMEGA_CHAOS_STRESS_GAUNTLET)
 # Runs against pure-OM-2 omega-million (WORKERS=2) on an isolated temp PG 18.7 database (feed_chaos).
 set -euo pipefail

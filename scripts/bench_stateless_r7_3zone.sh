@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # 3-Zone Zero-Loopback 50,000,000-User Stateless OMST02 Benchmark (MTU-1500 om_st_br0, lo_delta == (0B, 0B))
 set -euo pipefail
 

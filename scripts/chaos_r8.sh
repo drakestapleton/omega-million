@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Wave 2 (Rung 8) Hostile Chaos & Batched-UDP Compiler Gauntlet (Zero Wolfram, 100% Pure Seeded OM-2)
 set -euo pipefail
 

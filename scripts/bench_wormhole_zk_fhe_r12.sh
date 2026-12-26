@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 12 Pillar 1: 3-Local-ISA Bit-Exact OMZK-GENE + OMFHE-GENE Parity & Physical Gigabit LAN Split Blind Compute
 #   - MacBook (Darwin/arm64) + DGX Spark (ARMv9.2) + Raspberry Pi 5 hub (ARMv8.2)
 #   - True Gigabit LAN Split Blind Compute: Spark client keeps sk strictly local -> Pi 5 hub runs blind-worker-eval

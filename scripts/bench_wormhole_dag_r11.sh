@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 11 Pillar 3a: OMSK01 Composable Capability-Bounded Skill DAG Benchmark
 #   - 3-zone isolated zero-loopback (lo_delta=(0B,0B), MTU-1500 om_d11_br0, 10c, 100,000 DAGs, 1,000/1,000 rc=84/85/86/89)
 set -euo pipefail

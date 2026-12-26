@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 11 Pillars 1a & 3b: Live 7-Region Native W^X x86_64 Gene Compiler
 #   + 5-Continent Native W^X x86_64 OMSK01 Skill DAG Federation
 #   + 3-Platform Offline RFC 8032 Ed25519 Receipts + Mandatory 7/7 Teardown

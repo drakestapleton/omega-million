@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 10 Pillar 3: Live 7-Region, 5-Continent Planetary Wormhole Gene Federation
 #   + 3-Platform Offline RFC 8032 Ed25519 Ledger Verification
 #   + Persistent 6-Exit omega-wormhole.service Upgrade & Clean Teardown

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 8 Live 7-Region / 5-Continent Non-English OMDW01/OMBG01 Droid Fabric Benchmark
 # STRICT SAFETY: zero iptables edits, zero service disruptions, mandatory 7/7 teardown.
 set -euo pipefail

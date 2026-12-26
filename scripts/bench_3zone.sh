@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Reproducible 3-Zone Isolated Linux Network-Namespace Benchmark (THREE_ZONE_ISOLATED_SPARK_BENCH):
 #   - Zero loopback traffic (lo bytes == 0 inside om_app during load)
 #   - Standard MTU-1500 L2 Ethernet framing over dedicated Linux bridge om_br0 + veth pairs

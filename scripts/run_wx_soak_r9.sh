@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Wave 3 (Rung 9) 100-Rotation W^X Key Hot-Swap Soak + Zero-Leak + SIGKILL WAL Replay Gate
 set -euo pipefail
 

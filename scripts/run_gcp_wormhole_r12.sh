@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 12 Pillars 2 & 3: Live 7-Region, 5-Continent x86_64 Zero-Trust OMZK-GENE
 #   & True Split-Continent Blind OMFHE-GENE Federation + 4-ISA Parity + 3-Platform Ed25519 Ledger
 # STRICT SAFETY: ZERO iptables edits, zero disruption to persistent 6-exit services,

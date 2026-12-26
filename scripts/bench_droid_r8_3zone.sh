@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 8 3-Zone Zero-Loopback OMBG01/OMDW01 1.07B-Droid Fabric Benchmark (MTU-1500 om_d8_br0, lo_delta == (0B, 0B))
 set -euo pipefail
 

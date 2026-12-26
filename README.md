@@ -269,4 +269,4 @@ bash scripts/bench_nc.sh ./bin/omega-million 2 1000000 8 90s 5m receipts/bench_r
 
 ## License
 
-Licensed under **Apache-2.0 WITH LLVM-exception** (`LICENSE`); trademark reservations in `NOTICE`.
+Licensed under the **MIT License** (`LICENSE`); trademark reservations in `NOTICE`.

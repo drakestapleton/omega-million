@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 10 Pillar 2: 3-Zone Zero-Loopback OMGW01/OMBS01 Wormhole World Network Benchmark
 #   - Part A: 10-core 64x88=5,632 OMGENE16 frames/syscall + 1.07B 1-bit bitmap + 401/426/409 neg controls (lo_delta=(0B,0B))
 #   - Part B: 10-core Cortex-X925 (CPUs 5..9, 15..19) Dual-Slot 2 MiB HugeTLB Mode B (38 OMGW01 datagrams, 2,800 real unseen genes,

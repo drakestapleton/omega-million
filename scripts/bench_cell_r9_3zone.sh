@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# SPDX-License-Identifier: MIT
 # Rung 9 3-Zone Zero-Loopback 5,632-Frame/Syscall Hierarchical Super-Cell Benchmark (MTU-1500 om_c9_br0, lo_delta == (0B, 0B))
 set -euo pipefail
 
