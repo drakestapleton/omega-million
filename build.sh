@@ -26,13 +26,13 @@ find_or_fetch_base_omc() {
       return 0
     fi
   done
-  BASE="https://interplane.io/omega/downloads"
+  BASE="https://github.com/drakestapleton/omega-compiler/releases/download/v2.1.2"
   if [ "$ARCH" = "x86_64" ] || [ "$ARCH" = "amd64" ]; then
-    TAR="omega-compiler-bb1f6ccb-linux-x86_64.tar.gz"
-    SUM="omega-bb1f6ccb-linux-x86_64.sha256"
+    TAR="omega-compiler-2.1.2-linux-x86_64.tar.gz"
+    SUM="SHA256SUMS.txt"
   elif [ "$ARCH" = "aarch64" ] || [ "$ARCH" = "arm64" ]; then
-    TAR="omega-compiler-3086ed3ca106-linux-aarch64.tar.gz"
-    SUM="omega-3086ed3ca106.sha256"
+    TAR="omega-compiler-2.1.2-linux-aarch64.tar.gz"
+    SUM="SHA256SUMS.txt"
   else
     echo "FAIL: unsupported host arch $ARCH and no BASE_OMC set" >&2
     exit 2
